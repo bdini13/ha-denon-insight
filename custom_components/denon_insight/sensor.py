@@ -6,6 +6,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
 from .client import FIELDS
+from .hdmi import PAIR_FIELDS, signal_path
 from .labels import LABELS
 
 
@@ -33,6 +34,8 @@ class InsightSensor(CoordinatorEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         """Keep raw states compatible with existing automations."""
+        if self.key in PAIR_FIELDS:
+            return signal_path(self.native_value)
         label = LABELS.get(self.key, {}).get(self.native_value)
         return {"setting_label": label} if label is not None else None
 

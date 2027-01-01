@@ -11,10 +11,10 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 
 | Profile | Setup | Audio delay | Hardware check |
 |---|---|---|---|
-| AVR-S770H | HTTP 11080 | option 8 | Playing PCM; standby not required |
+| AVR-S770H | HTTP 11080 | option 8 | Active HDMI and PCM readback |
 | AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
 
-Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **48 sensor slots per device, not 48 guaranteed values.** Active HDMI and changes to audio modes have not been validated. This preview never writes receiver settings.
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **48 sensor slots per device, not 48 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. This preview never writes receiver settings.
 
 | Group | Entities |
 |---|---|
@@ -32,6 +32,16 @@ Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.
 The speaker menu reports what the receiver offers **in its current state**. `Speaker available` lists selectable sections (3), `Speaker disabled` lists grayed-out sections (2), and `Speaker unavailable` lists sections marked unavailable (1). An empty category is unknown. Heading and undefined codes are ignored. A menu item alone cannot establish support or a way to enable it. Distance values are calibration codes, not measured room dimensions. EQ settings are decoded to On/Off; they do not indicate active processing.
 
 Power is decoded to On or Standby. Other values are receiver text or **raw codes**, not normalized units or booleans. Crossover keys are speaker indices. A stored setting need not be active. Unknown means missing, hidden, unreadable or no signal. Standby suppresses live audio and HDMI signals, not stored HDMI settings. ARC is a configuration code, not proof of an active return channel. Without resolution, HDMI flags are also suppressed so a zero is not mistaken for negotiated status.
+
+### HDMI input versus output
+
+Resolution, HDR, color space, pixel depth and FRL rate expose `signal_input`, `signal_output` and `signal_differs` when the AVR reports a complete `input -> output` pair. The original state is unchanged. A difference is a text comparison, not proof of a fault or a conversion. Missing pairs have no comparison attributes. No additional polling is needed.
+
+```jinja
+{{ state_attr('sensor.example_resolution', 'signal_differs') is true }}
+```
+
+Replace the example entity ID with your resolution sensor. The expression is false for both an unchanged signal and missing data; use `is none` to check for a missing comparison separately.
 
 ### Readable settings without breaking automations
 
