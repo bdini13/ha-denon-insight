@@ -1,0 +1,41 @@
+blueprint:
+  name: Denon Insight • Select listening mode
+  description: >-
+    Manual mode selection using the native Denon AVR integration.
+    For AVR-S770H and AVR-X3700H main zones. Does not restore automatically.
+  domain: script
+  input:
+    receiver:
+      name: Main zone Denon AVR
+      selector:
+        entity:
+          filter:
+            - domain: media_player
+              integration: denonavr
+    listening_mode:
+      name: Listening mode
+      selector:
+        select:
+          options: [DIRECT, PURE DIRECT, STEREO]
+mode: single
+sequence:
+  - variables:
+      avr: !input receiver
+      desired: !input listening_mode
+  - condition: template
+    value_template: >-
+      {{ states(avr) in ['on', 'playing', 'paused', 'idle']
+         and desired in ['DIRECT', 'PURE DIRECT', 'STEREO']
+         and desired in (state_attr(avr, 'sound_mode_list') or [])
+         and state_attr(avr, 'sound_mode') != desired }}
+  - action: media_player.select_sound_mode
+    target:
+      entity_id: !input receiver
+    data:
+      sound_mode: !input listening_mode
+  - wait_template: "{{ state_attr(avr, 'sound_mode') == desired }}"
+    timeout: '00:00:20'
+  - if: "{{ not wait.completed }}"
+    then:
+      - stop: Receiver mode not confirmed within 20 seconds. Check the receiver before retrying.
+        error: true
