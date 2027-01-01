@@ -6,6 +6,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
 from .client import FIELDS
+from .labels import LABELS
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -28,6 +29,12 @@ class InsightSensor(CoordinatorEntity, SensorEntity):
             model=entry.data["model"],
             name=entry.title,
         )
+
+    @property
+    def extra_state_attributes(self):
+        """Keep raw states compatible with existing automations."""
+        label = LABELS.get(self.key, {}).get(self.native_value)
+        return {"setting_label": label} if label is not None else None
 
     @property
     def native_value(self):
