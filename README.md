@@ -51,15 +51,17 @@ Look for the `setting_label` attribute in Developer Tools → States. For exampl
 
 ### HACS custom repository (experimental)
 
-This branch includes source-install metadata for Home Assistant Core 2026.12.4 or newer. It has not been installed through a live HACS instance and is not in the default catalog. The original `v0.2.0b2` tag predates this metadata.
+Starting with `v0.2.0b3`, Denon Insight includes source-install metadata for Home Assistant Core 2026.12.4 or newer. It has not been installed through a live HACS instance and is not in the default catalog. The original `v0.2.0b2` tag predates this metadata.
 
-1. Once this change is on `main`, open HACS → ⋮ → **Custom repositories**. Add `https://github.com/bdini13/ha-denon-insight` as **Integration**.
-2. Search for **Denon Insight** and select **Download**. For this preview choose `main` if available, or a later version containing `hacs.json`. If neither appears, use manual installation instead. A branch can change between downloads.
-3. Restart when convenient, then follow the connection instructions below starting at step 3. HACS downloads the component directory, not the manually packaged ZIP or optional script blueprint.
+1. Open HACS → ⋮ → **Custom repositories**. Add `https://github.com/bdini13/ha-denon-insight` as **Integration**.
+2. Search for **Denon Insight** and select **Download**. Choose `v0.2.0b3` or newer if offered. If the preview is not visible, use manual installation instead.
+3. Restart when convenient, then follow the connection instructions below starting at step 3. HACS downloads the component directory, not the manually packaged ZIP or either optional script blueprint.
 
 [HACS custom repository documentation](https://www.hacs.xyz/docs/faq/custom_repositories/)
 
 ## Install manually
+
+Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://github.com/bdini13/ha-denon-insight/releases), not the automatically generated source archive. Extract it outside Home Assistant first. The optional `direct.yaml` and `dynamic_eq.yaml` downloads are separate; neither is needed for sensors. When upgrading manually, back up the previous component and use one complete version, not a mixture of files. Verify that both receivers reconnect after restarting.
 
 1. Back up Home Assistant. Use a trusted LAN and a stable private IPv4 address. Enable network control in standby only if you want standby readings. Both profiles need HTTP 8080 for model identification, plus the port above. No inbound internet access is needed. Never forward these ports.
 2. Copy only [denon_insight](custom_components/denon_insight) into the `custom_components` folder inside your HA configuration directory. Restart Home Assistant when convenient. No HACS listing or automatic updates are implied.
