@@ -24,7 +24,7 @@ This is a functional comparison, not a promise of command parity. A read does no
 | Metadata, Spotify, play/pause, skip, repeat, shuffle, queues, groups, favorites, search, playlists, browse, URLs, streams and physical inputs | HEOS, CLI | Delegate music to HEOS |
 | HDMI format, HDR, depth, link flags, color space | Web | S770H active XML checked; split input/output attributes for complete pairs. X3700H active validation pending |
 | Speaker distances, crossover, EQ, surround parameters | Web | Indexed crossovers, raw distances, speaker menu availability and graphic EQ enable states; no band edits or test tones |
-| Input assignment, source trims, hidden inputs, HDMI setup, OSD, HDCP | Web | Assignment and visibility code maps, input mode, raw source level and five HDMI settings exposed; OSD and HDCP pending |
+| Input assignment, source trims, hidden inputs, HDMI setup, OSD, HDCP | Web | Raw assignments and decoded connector maps, visibility codes, input mode, source level, HDMI setup, OSD and screen saver exposed; HDCP pending |
 | Firmware, version and update state | Web | Version only, no check or install |
 | Channel levels, tone, Quick Select options | Web | S770H XML observed; no controls yet |
 | Dirac, tactile transducer, XLR, installer test routines | Shared UI references | Unconfirmed or unsupported; no entities or tests |

@@ -14,7 +14,7 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 | AVR-S770H | HTTP 11080 | option 8 | Active HDMI and PCM readback |
 | AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
 
-Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **54 sensor slots per device, not 54 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. This preview never writes receiver settings.
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **62 sensor slots per device, not 62 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. This preview never writes receiver settings.
 
 | Group | Entities |
 |---|---|
@@ -24,6 +24,8 @@ Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.
 | Volume | Limit, power-on level, mute level |
 | Speakers | Selectable, grayed-out and unavailable setup sections; raw indexed distances and unit code |
 | EQ | Speaker graphic EQ and headphone EQ settings |
+| Port labels | HDMI, digital and analog port assignments from the receiver’s own selection lists |
+| On-screen display | Volume, info, now playing, wide cinematic display and screen saver (raw codes) |
 | Inputs | HDMI, digital and analog assignments, input mode, source visibility codes and raw source level |
 | Audio settings | Restorer, subwoofer trims 1 and 2 (raw codes, not dB) |
 | Power settings | ECO startup, ECO overlay, main and Zone 2 auto standby |
@@ -36,7 +38,9 @@ Power is decoded to On or Standby. Other values are receiver text or **raw codes
 
 ### Input routing snapshots
 
-Five maps report `source index:code` pairs sorted by numeric index. For example, `2:3` means source index 2 reported code 3, **not** necessarily HDMI port 3. Compare snapshots on the same receiver to detect routing changes. Visibility codes are not booleans. Custom source names are excluded. Source level is the single raw value returned by the receiver, not a per-input history or a dB measurement. These sensors are on `main` after the routing change, not in Beta 3.
+Three decoded port maps translate each source index using the receiver’s own connector list. For example, a raw HDMI entry `2:3` can become `2:1` when code 3 means HDMI 1. `-` means unassigned. An `(8K)` suffix identifies a port label, not the live signal. Unrecognized labels are omitted, so compare the raw map if an entry is missing. No custom input names are retained. The port maps reuse the assignment response; OSD and screen saver add two reads.
+
+Five raw maps report `source index:code` pairs sorted by numeric index. For example, `2:3` means source index 2 reported code 3, **not** necessarily HDMI port 3. Compare snapshots on the same receiver to detect routing changes. Visibility codes are not booleans. Custom source names are excluded. Source level is the single raw value returned by the receiver, not a per-input history or a dB measurement. These sensors are on `main` after the routing change, not in Beta 3.
 
 ### HDMI input versus output
 
@@ -118,7 +122,7 @@ Use `PURE DIRECT` for the other mode. Record the previous mode and restore it af
 
 ## Design and troubleshooting
 
-`config_flow` identifies the model → `Receiver` selects the profile → 18 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
+`config_flow` identifies the model → `Receiver` selects the profile → 20 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
 
 ## Development
 

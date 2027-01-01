@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 
 import aiohttp
 
-from .inputs import MAPS, indexed_codes
+from .inputs import MAPS, PORTS, indexed_codes
 from .speakers import MENU, menu_summary
 
 PROFILES = {
@@ -72,6 +72,13 @@ FIELDS = {
         "subwoofer_1_raw": "SubwooferLevel1",
         "subwoofer_2_raw": "SubwooferLevel2",
     },
+    "OnScreenDisplay": {
+        "osd_volume": "Volume",
+        "osd_info": "Info",
+        "osd_now_playing": "NowPlaying",
+        "osd_wide": "WideCinematicDisplay",
+    },
+    "ScreenSaver": {"screen_saver": "."},
     "HDMISetup": {
         "hdmi_audio_out": "HDMIAudioOut",
         "hdmi_passthrough": "HDMIPassThrough",
@@ -105,6 +112,8 @@ def routes(model):
         "Restorer": ("audio", 5),
         "SubwooferLevelAdjust": ("audio", 3),
         "HDMISetup": ("video", 3),
+        "OnScreenDisplay": ("video", 7),
+        "ScreenSaver": ("video", 12),
     }
 
 
@@ -131,7 +140,10 @@ def decode(root, body):
     if root == "listSetupMenu":
         return menu_summary(xml)
     if root in MAPS:
-        return {key: indexed_codes(xml, field) for key, field in MAPS[root].items()}
+        return {
+            key: indexed_codes(xml, field, translate=key in PORTS)
+            for key, field in MAPS[root].items()
+        }
     data = {}
     for key, path in FIELDS[root].items():
         x = xml.find(path)
