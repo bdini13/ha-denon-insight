@@ -1,0 +1,36 @@
+# Receiver capability map
+
+This is a functional comparison, not a promise of command parity. A read does not establish that a write works. Project references describe their own scope; not all features apply to both devices.
+
+- **Core** — [HA Denon AVR](https://www.home-assistant.io/integrations/denonavr/) and [denonavr](https://github.com/ol-iver/denonavr) for receiver control and events.
+- **Advanced** — [Denon Advanced Audio 0.4.0](https://github.com/tadasburovas/Denon-Advanced-Audio/tree/4c8609d231cf937b89f768c532f28f91884045d2), including its HTTP getters and Telnet signal queries.
+- **CLI** — [Denon AVR Controller](https://github.com/tiffany98101/denon-avr-controller), including its optional dashboard and HEOS tools.
+- **HEOS** — [HA HEOS](https://www.home-assistant.io/integrations/heos/) and [protocol](https://rn.dmglobal.com/usmodel/HEOS_CLI_ProtocolSpecification-Version-1.24.pdf).
+- **Web** — [X3700H interface notes](https://blog.abbey1.org.uk/index.php/technology/reverse-engineering-the-denon-amplifier-web-api) and receiver UI readbacks.
+
+| Capability | Existing coverage | Insight preview / decision |
+|---|---|---|
+| Discovery, friendly names, source lists, renamed inputs, artwork | Core | Manual address, automatic model check; retain Core for source selection |
+| Main and secondary power, volume, mute, input, sleep, Quick Select | Core, CLI; Advanced zone power and names | Power readback only; delegate actions |
+| Listening modes including Direct, Pure Direct and surround categories | Core, Advanced, CLI | Actual reported mode; selection via Core |
+| Speaker presets, subwoofer trims, Restorer | Advanced | Preset read; trims and Restorer pending |
+| MultEQ, L/R bypass, Dynamic EQ, reference offset, Dynamic Volume, LFC, containment | Advanced | Six raw settings; no separate bypass entity |
+| Lip sync, manual delay | Advanced | Different per-model reads plus TV delay when present |
+| Volume scale, limit, startup and mute behavior | Advanced | All except scale; raw values |
+| ECO mode, default, overlay, auto standby, front display | Advanced | ECO mode and dimmer only |
+| Network control, names, DHCP, addresses, connectivity checks, AirPlay | Advanced | Exclude identifying data and active tests |
+| Audio codec, sample rate, input signal, resolution | Advanced, CLI | Signal and resolution fields; no codec inference or sample rate |
+| Power, source and state events; terminal status, watch, JSON and keyboard controls | Core, CLI | Polling only; no second Telnet client |
+| Metadata, Spotify, play/pause, skip, repeat, shuffle, queues, groups, favorites, search, playlists, browse, URLs, streams and physical inputs | HEOS, CLI | Delegate music to HEOS |
+| HDMI format, HDR, depth, link flags, color space | Web | XML paths implemented; requires active HDMI validation |
+| Speaker distances, crossover, EQ, surround parameters | Web | Indexed crossover values now; distances and EQ next |
+| Input assignment, source trims, hidden inputs, HDMI setup, OSD, HDCP | Web | XML observed on both; not exposed yet |
+| Firmware, version and update state | Web | Version only, no check or install |
+| Channel levels, tone, Quick Select options | Web | S770H XML observed; no controls yet |
+| Dirac, tactile transducer, XLR, installer test routines | Shared UI references | Unconfirmed or unsupported; no entities or tests |
+
+## Validation backlog
+
+1. Compare active HDMI and source transitions with each on-screen display. Check stale data after standby.
+2. Decode settings against model manuals and user-visible labels. Preserve raw zero, distinguish disabled from active and handle per-channel units.
+3. Add read-only configuration diffs. Any future control needs model-specific availability, explicit opt-in, bounds and readback. Keep playback and grouping in their existing integrations where possible.

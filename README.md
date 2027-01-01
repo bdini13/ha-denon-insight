@@ -1,0 +1,56 @@
+# Denon Insight · Home Assistant
+
+[![CI](https://github.com/bdini13/ha-denon-insight/actions/workflows/check.yml/badge.svg)](https://github.com/bdini13/ha-denon-insight/actions/workflows/check.yml)
+![Stage](https://img.shields.io/badge/stage-preview-ffb454) ![Home Assistant](https://img.shields.io/badge/Home_Assistant-local_polling-18bcf2) ![S770H](https://img.shields.io/badge/AVR-S770H-067d68) ![X3700H](https://img.shields.io/badge/AVR-X3700H-067d68) ![Scope](https://img.shields.io/badge/receiver-read_only-7155c2)
+
+See what a Denon receiver reports **without taking its Telnet connection**. Keep Home Assistant’s Denon AVR integration for controls and HEOS for music. Insight adds a separate diagnostic device. Independent community software; not affiliated with Denon, Dirac or Home Assistant.
+
+[Feature comparison](docs/coverage.md) · [Report an issue](https://github.com/bdini13/ha-denon-insight/issues) · [Source](custom_components/denon_insight/client.py)
+
+## What works
+
+| Profile | Setup | Audio delay | Hardware check |
+|---|---|---|---|
+| AVR-S770H | HTTP 11080 | option 8 | Playing PCM; standby not required |
+| AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
+
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **29 sensor slots per device, not 29 guaranteed values.** Active HDMI and changes to audio modes have not been validated. This preview never writes receiver settings.
+
+| Group | Entities |
+|---|---|
+| Receiver | Main power, Zone 2 power, firmware, speaker preset, ECO, dimmer |
+| Audio | Sound mode, input signal, crossover map, delay, TV delay, auto lip sync |
+| Audyssey | MultEQ, Dynamic EQ, Dynamic Volume, reference offset, LFC, containment |
+| Volume | Limit, power-on level, mute level |
+| HDMI | Resolution, HDR, color space, pixel depth, ALLM, QFT, QMS, FRL rate |
+
+Power is decoded to On or Standby. Other values are receiver text or **raw codes**, not normalized units or booleans. Crossover keys are speaker indices. A stored setting need not be active. Unknown means missing, hidden, unreadable or no signal. Standby suppresses live audio and HDMI. Without resolution, HDMI flags are also suppressed so a zero is not mistaken for negotiated status.
+
+## Install manually
+
+1. Back up Home Assistant. Use a trusted LAN and a stable private IPv4 address. Enable network control in standby only if you want standby readings. Both profiles need HTTP 8080 for model identification, plus the port above. No inbound internet access is needed. Never forward these ports.
+2. Copy only [denon_insight](custom_components/denon_insight) into the `custom_components` folder inside your HA configuration directory. Restart Home Assistant when convenient. No HACS listing or automatic updates are implied.
+3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
+4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
+
+## Direct is not Dirac
+
+Both manuals describe **Direct** and **Pure Direct**. To select a mode, use the existing Denon AVR media player, not an Insight sensor. Check its `sound_mode_list` and current source first. The following optional HA action changes playback processing; it is never run by Insight:
+
+```yaml
+action: media_player.select_sound_mode
+target:
+  entity_id: media_player.example_receiver
+data:
+  sound_mode: DIRECT
+```
+
+Use `PURE DIRECT` for the other mode. Record the previous mode and restore it after testing. Processing options such as Dynamic EQ may become unavailable. [S770H manual](https://manuals.denon.com/AVRS770h/NA/EN/DRDZSYyrtgycpw.php) · [X3700H manual](https://manuals.denon.com/AVRX3700H/NA/EN/DRDZSYyrtgycpw.php). Neither is listed for [Dirac Live](https://www.dirac.com/brands/denon). Shared menu labels are not licenses or hardware support.
+
+## Design and troubleshooting
+
+`config_flow` identifies the model → `Receiver` selects the profile → nine serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
+
+## Development
+
+Use Python 3.14 in a virtual environment. `python -m pip install -r requirements-dev.txt`, then `python -m unittest`, `ruff check .` and `ruff format --check .`. CI uses offline test cases after dependency installation. Extend `PROFILES` for transport differences, `routes` for vetted reads and `FIELDS` for entity paths. Test hidden, blank, zero, standby and unavailable states. Keep behavior scoped to these two models. Never post live XML, addresses, certificate pins, serials, account data or room names. Submit sanitized minimal examples with model and signal type. No proprietary web assets are bundled.

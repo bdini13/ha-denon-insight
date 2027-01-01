@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect a Denon receiver",
+        "data": {
+          "host": "Private IPv4 address",
+          "pin": "SHA-256 certificate fingerprint (X3700H with self-signed certificate)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Check model, network control, address and certificate fingerprint."
+    },
+    "abort": {
+      "already_configured": "Receiver already configured."
+    }
+  }
+}
