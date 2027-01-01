@@ -43,22 +43,53 @@ def active(avr):
     )
 
 
-async def change(resolve, key, value, read):
+DECODERS = {"DTS SURROUND": "MULTI CH IN", "DOLBY DIGITAL": "DOLBY ATMOS"}
+
+
+async def change(resolve, key, value, read, *, decoder_pending=None):
     avr = resolve()
     require(active(avr) and value in OPTIONS.get(key, ()))
     source, mode = avr.input_func, avr.sound_mode
+    original_raw = getattr(avr, "sound_mode_raw", None)
+    verifying_eq = False
 
     def guard():
+        if verifying_eq and decoder_pending and decoder_pending():
+            require(
+                active(avr)
+                and avr.input_func == source
+                and mode in DECODERS
+                and DECODERS[mode] == original_raw
+            )
+            return False
+        require(resolve() is avr and active(avr) and avr.input_func == source)
+        if key == "mode":
+            return True
+        raw = getattr(avr, "sound_mode_raw", None)
+        if avr.sound_mode == mode and (key != "dynamic_eq" or raw == original_raw):
+            return True
+        # Only the observed decoder pair is interchangeable, and only after
+        # the single EQ write. A fresh, adjustable web read must still match.
         require(
-            resolve() is avr
-            and active(avr)
-            and avr.input_func == source
-            and (key == "mode" or avr.sound_mode == mode)
+            verifying_eq
+            and mode in DECODERS
+            and DECODERS[mode] == original_raw
+            and avr.sound_mode in DECODERS
+            and DECODERS[avr.sound_mode] == raw
         )
+        return True
 
     async def audyssey():
+        decoder = (avr.sound_mode, getattr(avr, "sound_mode_raw", None))
         xml = parse((await read()).encode("utf8"))
-        guard()
+        if not guard():
+            return None
+        # A reply sampled under the previous decoder cannot confirm the new one.
+        if verifying_eq and decoder != (
+            avr.sound_mode,
+            getattr(avr, "sound_mode_raw", None),
+        ):
+            return None
         nodes = xml.findall(FIELDS["Audyssey"][key])
         require(xml.tag == "Audyssey" and len(nodes) == 1)
         node = nodes[0]
@@ -93,12 +124,15 @@ async def change(resolve, key, value, read):
                     await avr.async_dynamic_eq_on()
                 else:
                     await avr.async_dynamic_eq_off()
+                verifying_eq = True
             elif key == "mult_eq":
                 await avr.async_set_multieq(value)
             else:
                 await avr.async_set_dynamicvol(value)
     for _ in range(40):
-        guard()
+        if not guard():
+            await asyncio.sleep(0.5)
+            continue
         if key == "mode":
             current = avr.sound_mode
         elif key == "dialog":
@@ -142,7 +176,7 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
         self._attr_name = NAMES[key]
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
 
-    def binding(self):
+    def binding(self, *, pending_only=False):
         data = self.entry.data
         matches = [
             e
@@ -154,7 +188,8 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
         entry = matches[0]
         avr = getattr(entry, "runtime_data", None)
         if (
-            getattr(avr, "zone", None) != "Main"
+            avr is None
+            or getattr(avr, "zone", None) != "Main"
             or getattr(avr, "model_name", None)
             not in (data["model"], f"Denon {data['model']}")
             or avr.host != data["host"]
@@ -172,8 +207,20 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
             or state.state not in ("playing", "on", "idle", "paused")
             or not active(avr)
             or state.attributes.get("source") != avr.input_func
-            or state.attributes.get("sound_mode") != avr.sound_mode
         ):
+            return None, None
+        reported = state.attributes.get("sound_mode")
+        if pending_only:
+            # A stale HA mode may delay verification, never authorize a write.
+            if not (
+                reported != avr.sound_mode
+                and reported in DECODERS
+                and state.attributes.get("sound_mode_raw") == DECODERS[reported]
+                and avr.sound_mode in DECODERS
+                and getattr(avr, "sound_mode_raw", None) == DECODERS[avr.sound_mode]
+            ):
+                return None, None
+        elif reported != avr.sound_mode:
             return None, None
         return avr, player
 
@@ -227,6 +274,10 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
                 current, target = self.binding()
                 return current if target == player and current is avr else None
 
+            def decoder_pending():
+                current, target = self.binding(pending_only=True)
+                return current is avr and target == player
+
             async def read():
                 data = self.entry.data
                 client = Receiver(
@@ -242,7 +293,9 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
 
             try:
                 async with asyncio.timeout(20):
-                    await change(resolve, self.key, option, read)
+                    await change(
+                        resolve, self.key, option, read, decoder_pending=decoder_pending
+                    )
             except HomeAssistantError:
                 raise
             except Exception as err:

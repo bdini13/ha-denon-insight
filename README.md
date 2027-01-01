@@ -93,7 +93,9 @@ Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://githu
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
-## Beta 7 preview: native audio selectors
+## Beta 8 preview: native audio selectors
+
+After a Dynamic EQ command, Insight can now confirm the setting across a switch between Multi Ch In and Dolby Atmos on the same input. It waits for Home Assistant and the native receiver connection to agree on the mode and checks the receiver’s web setting. This does not retry the command. Changing inputs, entering Direct or losing the binding still stops confirmation. If a command is unconfirmed, check the receiver before retrying: it may already have applied the change.
 
 Beta 7 fixes a Beta 6 issue that left selectors unavailable when the native integration reported `Denon AVR-S770H` or `Denon AVR-X3700H`. Only the exact model, with or without the `Denon ` prefix, matches. Previously enabled selectors may become available after upgrading. Check any automations that target them first.
 
