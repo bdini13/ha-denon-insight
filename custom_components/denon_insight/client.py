@@ -52,7 +52,25 @@ FIELDS = {
         "mute_level": "MuteLevel",
     },
     "FrontDisplay": {"dimmer": "Dimmer"},
-    "ECO": {"eco": "Mode"},
+    "ECO": {
+        "eco": "Mode",
+        "eco_startup": "PowerOnDefault",
+        "eco_overlay": "OnScreenDisplay",
+        "auto_standby": "AutoStandby/MainZone",
+        "zone_2_auto_standby": "AutoStandby/Zone2",
+    },
+    "Restorer": {"restorer": "."},
+    "SubwooferLevelAdjust": {
+        "subwoofer_1_raw": "SubwooferLevel1",
+        "subwoofer_2_raw": "SubwooferLevel2",
+    },
+    "HDMISetup": {
+        "hdmi_audio_out": "HDMIAudioOut",
+        "hdmi_passthrough": "HDMIPassThrough",
+        "hdmi_control": "HDMIControl",
+        "arc": "ARC",
+        "tv_audio_switching": "TVAudioSwitching",
+    },
 }
 POWER = {"1": "On", "3": "Standby"}
 
@@ -70,6 +88,9 @@ def routes(model):
         "Volume": ("audio", 7),
         "FrontDisplay": ("general", 10),
         "ECO": ("general", 3),
+        "Restorer": ("audio", 5),
+        "SubwooferLevelAdjust": ("audio", 3),
+        "HDMISetup": ("video", 3),
     }
 
 
