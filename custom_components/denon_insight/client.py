@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 
 import aiohttp
 
+from .inputs import MAPS, indexed_codes
 from .speakers import MENU, menu_summary
 
 PROFILES = {
@@ -26,6 +27,8 @@ HDMI = {
     )
 }
 FIELDS = {
+    **MAPS,
+    "SourceLevels": {"source_level_raw": "SourceLevel"},
     "listSetupMenu": MENU,
     "GraphicEQ": {"graphic_eq": "Enable", "headphone_eq": "Headphone/Enable"},
     "Distances": {"distance_map_raw": "List", "distance_unit_code": "Unit"},
@@ -91,6 +94,9 @@ def routes(model):
         "Audyssey": ("audio", 9),
         "Crossovers": ("speakers", 6),
         "listSetupMenu": ("speakers", 1),
+        "InputAssign": ("inputs", 2),
+        "HideSources": ("inputs", 4),
+        "SourceLevels": ("inputs", 5),
         "Distances": ("speakers", 4),
         "GraphicEQ": ("audio", 10),
         "Volume": ("audio", 7),
@@ -124,6 +130,8 @@ def decode(root, body):
         raise ValueError("Unexpected response")
     if root == "listSetupMenu":
         return menu_summary(xml)
+    if root in MAPS:
+        return {key: indexed_codes(xml, field) for key, field in MAPS[root].items()}
     data = {}
     for key, path in FIELDS[root].items():
         x = xml.find(path)
