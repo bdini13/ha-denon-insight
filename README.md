@@ -33,6 +33,22 @@ The speaker menu reports what the receiver offers **in its current state**. `Spe
 
 Power is decoded to On or Standby. Other values are receiver text or **raw codes**, not normalized units or booleans. Crossover keys are speaker indices. A stored setting need not be active. Unknown means missing, hidden, unreadable or no signal. Standby suppresses live audio and HDMI signals, not stored HDMI settings. ARC is a configuration code, not proof of an active return channel. Without resolution, HDMI flags are also suppressed so a zero is not mistaken for negotiated status.
 
+## Installation options
+
+[![GitHub prereleases](https://img.shields.io/github/v/release/bdini13/ha-denon-insight?include_prereleases&label=preview)](https://github.com/bdini13/ha-denon-insight/releases)
+
+**Recommended for the beta:** use the manual instructions below. Choose one installation method; do not overwrite a managed installation. Back up Home Assistant first.
+
+### HACS custom repository (experimental)
+
+This branch includes source-install metadata for Home Assistant Core 2026.12.4 or newer. It has not been installed through a live HACS instance and is not in the default catalog. The original `v0.2.0b2` tag predates this metadata.
+
+1. Once this change is on `main`, open HACS → ⋮ → **Custom repositories**. Add `https://github.com/bdini13/ha-denon-insight` as **Integration**.
+2. Search for **Denon Insight** and select **Download**. For this preview choose `main` if available, or a later version containing `hacs.json`. If neither appears, use manual installation instead. A branch can change between downloads.
+3. Restart when convenient, then follow the connection instructions below starting at step 3. HACS downloads the component directory, not the manually packaged ZIP or optional script blueprint.
+
+[HACS custom repository documentation](https://www.hacs.xyz/docs/faq/custom_repositories/)
+
 ## Install manually
 
 1. Back up Home Assistant. Use a trusted LAN and a stable private IPv4 address. Enable network control in standby only if you want standby readings. Both profiles need HTTP 8080 for model identification, plus the port above. No inbound internet access is needed. Never forward these ports.
