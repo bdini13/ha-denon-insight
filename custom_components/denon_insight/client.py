@@ -7,7 +7,7 @@ from xml.etree import ElementTree as ET
 import aiohttp
 
 from .inputs import MAPS, PORTS, indexed_codes
-from .speakers import MENU, menu_summary
+from .speakers import MENU, VIDEO_MENU, VIDEO_SECTIONS, menu_summary
 
 PROFILES = {
     "AVR-S770H": ("http", 11080, ("option", 8)),
@@ -30,6 +30,7 @@ FIELDS = {
     **MAPS,
     "SourceLevels": {"source_level_raw": "SourceLevel"},
     "listSetupMenu": MENU,
+    "VideoMenu": VIDEO_MENU,
     "GraphicEQ": {"graphic_eq": "Enable", "headphone_eq": "Headphone/Enable"},
     "Distances": {"distance_map_raw": "List", "distance_unit_code": "Unit"},
     "Information": {
@@ -101,6 +102,7 @@ def routes(model):
         "Audyssey": ("audio", 9),
         "Crossovers": ("speakers", 6),
         "listSetupMenu": ("speakers", 1),
+        "VideoMenu": ("video", 1),
         "InputAssign": ("inputs", 2),
         "HideSources": ("inputs", 4),
         "SourceLevels": ("inputs", 5),
@@ -135,10 +137,12 @@ def parse(body):
 
 def decode(root, body):
     xml = parse(body)
-    if xml.tag != root:
+    if xml.tag != ("listSetupMenu" if root == "VideoMenu" else root):
         raise ValueError("Unexpected response")
     if root == "listSetupMenu":
         return menu_summary(xml)
+    if root == "VideoMenu":
+        return menu_summary(xml, VIDEO_SECTIONS, VIDEO_MENU)
     if root in MAPS:
         return {
             key: indexed_codes(xml, field, translate=key in PORTS)
