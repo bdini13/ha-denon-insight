@@ -23,7 +23,7 @@ This is a functional comparison, not a promise of command parity. A read does no
 | Power, source and state events; terminal status, watch, JSON and keyboard controls | Core, CLI | Polling only; no second Telnet client |
 | Metadata, Spotify, play/pause, skip, repeat, shuffle, queues, groups, favorites, search, playlists, browse, URLs, streams and physical inputs | HEOS, CLI | Delegate music to HEOS |
 | HDMI format, HDR, depth, link flags, color space | Web | XML paths implemented; requires active HDMI validation |
-| Speaker distances, crossover, EQ, surround parameters | Web | Indexed crossover values now; distances and EQ next |
+| Speaker distances, crossover, EQ, surround parameters | Web | Indexed crossovers, raw distances, speaker menu availability and graphic EQ enable states; no band edits or test tones |
 | Input assignment, source trims, hidden inputs, HDMI setup, OSD, HDCP | Web | Five HDMI settings exposed; remaining groups observed but not exposed |
 | Firmware, version and update state | Web | Version only, no check or install |
 | Channel levels, tone, Quick Select options | Web | S770H XML observed; no controls yet |
