@@ -141,6 +141,57 @@ class Audio(unittest.IsolatedAsyncioTestCase):
             await self.change("mode", "DIRECT")
         self.service.assert_not_awaited()
 
+    def test_model_binding(self):
+        import asyncio
+        from unittest.mock import Mock, patch
+
+        from custom_components.denon_insight.select import AudioSelect
+
+        host = self.avr.host = "192.0.2.1"
+        self.avr.zone = "Main"
+        native = NS(
+            data={"host": host, "serial_number": "sample"},
+            unique_id="native",
+            runtime_data=self.avr,
+        )
+        hass = Mock()
+        hass.config_entries.async_entries.return_value = [native]
+        hass.states.get.return_value = NS(
+            state="on", attributes={"source": "TV", "sound_mode": "STEREO"}
+        )
+        with patch("custom_components.denon_insight.select.er.async_get") as registry:
+            registry.return_value.async_get_entity_id.return_value = "media_player.main"
+            for model in ("AVR-S770H", "AVR-X3700H", "AVR-UNKNOWN"):
+                entry = NS(
+                    entry_id="test",
+                    runtime_data=NS(),
+                    data={"host": host, "model": model},
+                )
+                entity = AudioSelect(entry, "mode", asyncio.Lock())
+                entity.hass = hass
+                for reported in (
+                    "AVR-S770H",
+                    "AVR-X3700H",
+                    "Denon AVR-S770H",
+                    "Denon AVR-X3700H",
+                    "Denon AVR-UNKNOWN",
+                    "Denon Denon " + model,
+                    "Other " + model,
+                    model + "X",
+                    "",
+                    None,
+                ):
+                    with self.subTest(model=model, reported=reported):
+                        self.avr.model_name = reported
+                        valid = model != "AVR-UNKNOWN" and reported in (
+                            model,
+                            "Denon " + model,
+                        )
+                        expected = (
+                            (self.avr, "media_player.main") if valid else (None, None)
+                        )
+                        self.assertEqual(entity.binding(), expected)
+
     async def test_main_zone_binding_and_dispatch(self):
         from unittest.mock import Mock, patch
 

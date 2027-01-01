@@ -155,7 +155,8 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
         avr = getattr(entry, "runtime_data", None)
         if (
             getattr(avr, "zone", None) != "Main"
-            or avr.model_name != data["model"]
+            or getattr(avr, "model_name", None)
+            not in (data["model"], f"Denon {data['model']}")
             or avr.host != data["host"]
             or data["model"] not in PROFILES
         ):

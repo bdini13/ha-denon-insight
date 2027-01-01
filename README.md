@@ -79,7 +79,7 @@ Look for the `setting_label` attribute in Developer Tools → States. For exampl
 Starting with `v0.2.0b3`, Denon Insight includes source-install metadata for Home Assistant Core 2026.12.4 or newer. It has not been installed through a live HACS instance and is not in the default catalog. The original `v0.2.0b2` tag predates this metadata.
 
 1. Open HACS → ⋮ → **Custom repositories**. Add `https://github.com/bdini13/ha-denon-insight` as **Integration**.
-2. Search for **Denon Insight** and select **Download**. Choose `v0.2.0b5` or newer if offered. If the preview is not visible, use manual installation instead.
+2. Search for **Denon Insight** and select **Download**. Choose `v0.2.0b7` or newer if offered. If the preview is not visible, use manual installation instead.
 3. Restart when convenient, then follow the connection instructions below starting at step 3. HACS downloads the component directory, not the manually packaged ZIP or either optional script blueprint.
 
 [HACS custom repository documentation](https://www.hacs.xyz/docs/faq/custom_repositories/)
@@ -93,7 +93,9 @@ Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://githu
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
-## Beta 6 preview: native audio selectors
+## Beta 7 preview: native audio selectors
+
+Beta 7 fixes a Beta 6 issue that left selectors unavailable when the native integration reported `Denon AVR-S770H` or `Denon AVR-X3700H`. Only the exact model, with or without the `Denon ` prefix, matches. Previously enabled selectors may become available after upgrading. Check any automations that target them first.
 
 **Disabled by default. Selecting an option changes the main zone and may change perceived loudness.** Install the built-in Denon AVR integration at the same IPv4 address first. In Settings → Devices & services → Denon Insight → device → Entities, show disabled entities and enable only the selectors you need. No blueprint is required. Disabling a selector does not undo a previous change.
 
