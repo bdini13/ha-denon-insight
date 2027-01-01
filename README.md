@@ -40,7 +40,7 @@ Power is decoded to On or Standby. Other values are receiver text or **raw codes
 
 Three decoded port maps translate each source index using the receiver’s own connector list. For example, a raw HDMI entry `2:3` can become `2:1` when code 3 means HDMI 1. `-` means unassigned. An `(8K)` suffix identifies a port label, not the live signal. Unrecognized labels are omitted, so compare the raw map if an entry is missing. No custom input names are retained. The port maps reuse the assignment response; OSD and screen saver add two reads.
 
-Five raw maps report `source index:code` pairs sorted by numeric index. For example, `2:3` means source index 2 reported code 3, **not** necessarily HDMI port 3. Compare snapshots on the same receiver to detect routing changes. Visibility codes are not booleans. Custom source names are excluded. Source level is the single raw value returned by the receiver, not a per-input history or a dB measurement. These sensors are on `main` after the routing change, not in Beta 3.
+Five raw maps report `source index:code` pairs sorted by numeric index. For example, `2:3` means source index 2 reported code 3, **not** necessarily HDMI port 3. Compare snapshots on the same receiver to detect routing changes. Visibility codes are not booleans. Custom source names are excluded. Source level is the single raw value returned by the receiver, not a per-input history or a dB measurement. Beta 4 adds these maps, connector labels, on-screen display diagnostics and HDMI comparisons. Upgrading from Beta 3 increases polling from 15 to 20 serial reads per receiver every 90 seconds.
 
 ### HDMI input versus output
 
@@ -73,7 +73,7 @@ Look for the `setting_label` attribute in Developer Tools → States. For exampl
 Starting with `v0.2.0b3`, Denon Insight includes source-install metadata for Home Assistant Core 2026.12.4 or newer. It has not been installed through a live HACS instance and is not in the default catalog. The original `v0.2.0b2` tag predates this metadata.
 
 1. Open HACS → ⋮ → **Custom repositories**. Add `https://github.com/bdini13/ha-denon-insight` as **Integration**.
-2. Search for **Denon Insight** and select **Download**. Choose `v0.2.0b3` or newer if offered. If the preview is not visible, use manual installation instead.
+2. Search for **Denon Insight** and select **Download**. Choose `v0.2.0b4` or newer if offered. If the preview is not visible, use manual installation instead.
 3. Restart when convenient, then follow the connection instructions below starting at step 3. HACS downloads the component directory, not the manually packaged ZIP or either optional script blueprint.
 
 [HACS custom repository documentation](https://www.hacs.xyz/docs/faq/custom_repositories/)
