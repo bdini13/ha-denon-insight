@@ -13,18 +13,18 @@ This is a functional comparison, not a promise of command parity. A read does no
 | Discovery, friendly names, source lists, renamed inputs, artwork | Core | Manual address, automatic model check; retain Core for source selection |
 | Main and secondary power, volume, mute, input, sleep, Quick Select | Core, CLI; Advanced zone power and names | Power readback only; delegate actions |
 | Listening modes including Direct, Pure Direct and surround categories | Core, Advanced, CLI | Actual reported mode; selection via Core |
-| Speaker presets, subwoofer trims, Restorer | Advanced | Preset read; trims and Restorer pending |
+| Speaker presets, subwoofer trims, Restorer | Advanced | Preset, raw trims and Restorer readback |
 | MultEQ, L/R bypass, Dynamic EQ, reference offset, Dynamic Volume, LFC, containment | Advanced | Six raw settings; no separate bypass entity |
 | Lip sync, manual delay | Advanced | Different per-model reads plus TV delay when present |
 | Volume scale, limit, startup and mute behavior | Advanced | All except scale; raw values |
-| ECO mode, default, overlay, auto standby, front display | Advanced | ECO mode and dimmer only |
+| ECO mode, default, overlay, auto standby, front display | Advanced | Mode, startup, overlay, standby and dimmer readback |
 | Network control, names, DHCP, addresses, connectivity checks, AirPlay | Advanced | Exclude identifying data and active tests |
 | Audio codec, sample rate, input signal, resolution | Advanced, CLI | Signal and resolution fields; no codec inference or sample rate |
 | Power, source and state events; terminal status, watch, JSON and keyboard controls | Core, CLI | Polling only; no second Telnet client |
 | Metadata, Spotify, play/pause, skip, repeat, shuffle, queues, groups, favorites, search, playlists, browse, URLs, streams and physical inputs | HEOS, CLI | Delegate music to HEOS |
 | HDMI format, HDR, depth, link flags, color space | Web | XML paths implemented; requires active HDMI validation |
 | Speaker distances, crossover, EQ, surround parameters | Web | Indexed crossover values now; distances and EQ next |
-| Input assignment, source trims, hidden inputs, HDMI setup, OSD, HDCP | Web | XML observed on both; not exposed yet |
+| Input assignment, source trims, hidden inputs, HDMI setup, OSD, HDCP | Web | Five HDMI settings exposed; remaining groups observed but not exposed |
 | Firmware, version and update state | Web | Version only, no check or install |
 | Channel levels, tone, Quick Select options | Web | S770H XML observed; no controls yet |
 | Dirac, tactile transducer, XLR, installer test routines | Shared UI references | Unconfirmed or unsupported; no entities or tests |
