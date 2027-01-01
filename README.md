@@ -14,7 +14,7 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 | AVR-S770H | HTTP 11080 | option 8 | Active HDMI and PCM readback |
 | AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
 
-Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **62 sensor slots per device, not 62 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. This preview never writes receiver settings.
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **65 sensor slots per device, not 65 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. This preview never writes receiver settings.
 
 | Group | Entities |
 |---|---|
@@ -35,6 +35,12 @@ Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.
 The speaker menu reports what the receiver offers **in its current state**. `Speaker available` lists selectable sections (3), `Speaker disabled` lists grayed-out sections (2), and `Speaker unavailable` lists sections marked unavailable (1). An empty category is unknown. Heading and undefined codes are ignored. A menu item alone cannot establish support or a way to enable it. Distance values are calibration codes, not measured room dimensions. EQ settings are decoded to On/Off; they do not indicate active processing.
 
 Power is decoded to On or Standby. Other values are receiver text or **raw codes**, not normalized units or booleans. Crossover keys are speaker indices. A stored setting need not be active. Unknown means missing, hidden, unreadable or no signal. Standby suppresses live audio and HDMI signals, not stored HDMI settings. ARC is a configuration code, not proof of an active return channel. Without resolution, HDMI flags are also suppressed so a zero is not mistaken for negotiated status.
+
+### Video menu availability (Beta 5)
+
+Beta 5 increases polling from 20 to 21 reads per receiver every 90 seconds. The additional read groups video settings into selectable (`video_available`), grayed out (`video_disabled`) and unavailable (`video_unavailable`). Empty groups are unknown. These lists reflect the menu at polling time, not permanent hardware capabilities.
+
+The S770H reported `FourKEightKSignalFormatPerInput` and `HDMIScaler` selectable. The X3700H instead reported `FourKEightKSignalFormat`, `PictureAdjust` and `OutputSettings` selectable. Both exposed `HDCPSetup`; this does not report the negotiated HDCP version or authentication status. No settings are changed.
 
 ### Input routing snapshots
 
@@ -73,7 +79,7 @@ Look for the `setting_label` attribute in Developer Tools → States. For exampl
 Starting with `v0.2.0b3`, Denon Insight includes source-install metadata for Home Assistant Core 2026.12.4 or newer. It has not been installed through a live HACS instance and is not in the default catalog. The original `v0.2.0b2` tag predates this metadata.
 
 1. Open HACS → ⋮ → **Custom repositories**. Add `https://github.com/bdini13/ha-denon-insight` as **Integration**.
-2. Search for **Denon Insight** and select **Download**. Choose `v0.2.0b4` or newer if offered. If the preview is not visible, use manual installation instead.
+2. Search for **Denon Insight** and select **Download**. Choose `v0.2.0b5` or newer if offered. If the preview is not visible, use manual installation instead.
 3. Restart when convenient, then follow the connection instructions below starting at step 3. HACS downloads the component directory, not the manually packaged ZIP or either optional script blueprint.
 
 [HACS custom repository documentation](https://www.hacs.xyz/docs/faq/custom_repositories/)
@@ -122,7 +128,7 @@ Use `PURE DIRECT` for the other mode. Record the previous mode and restore it af
 
 ## Design and troubleshooting
 
-`config_flow` identifies the model → `Receiver` selects the profile → 20 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
+`config_flow` identifies the model → `Receiver` selects the profile → 21 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
 
 ## Development
 
