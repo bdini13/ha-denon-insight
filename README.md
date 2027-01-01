@@ -14,12 +14,13 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 | AVR-S770H | HTTP 11080 | option 8 | Active HDMI and PCM readback |
 | AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
 
-Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **67 sensor slots per device: 65 web diagnostics and two native-player observations.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. Polling never writes settings. Beta 6 adds optional controls, disabled by default.
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **70 sensor slots per device: 65 web diagnostics, three audio discovery sensors and two native-player observations.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. Polling never writes settings. Beta 6 adds optional controls, disabled by default.
 
 | Group | Entities |
 |---|---|
 | Receiver | Main power, Zone 2 power, firmware, speaker preset, ECO, dimmer |
 | Audio | Sound mode, input signal, crossover map, delay, TV delay, auto lip sync |
+| Audio discovery | Input channels, active speakers, available sound modes for the current group |
 | Audyssey | MultEQ, Dynamic EQ, Dynamic Volume, reference offset, LFC, containment |
 | Volume | Limit, power-on level, mute level |
 | Speakers | Selectable, grayed-out and unavailable setup sections; raw indexed distances and unit code |
@@ -88,12 +89,22 @@ Starting with `v0.2.0b3`, Denon Insight includes source-install metadata for Hom
 
 Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://github.com/bdini13/ha-denon-insight/releases), not the automatically generated source archive. Extract it outside Home Assistant first. The optional `direct.yaml` and `dynamic_eq.yaml` downloads are separate; neither is needed for sensors. When upgrading manually, back up the previous component and use one complete version, not a mixture of files. Verify that both receivers reconnect after restarting.
 
-1. Back up Home Assistant. Use a trusted LAN and a stable private IPv4 address. Enable network control in standby only if you want standby readings. Both profiles need HTTP 8080 for model identification, plus the port above. No inbound internet access is needed. Never forward these ports.
+1. Back up Home Assistant. Use a trusted LAN and a stable private IPv4 address. Enable network control in standby only if you want standby readings. Both profiles need HTTP 8080 for model identification and audio discovery while powered on, plus the port above. No inbound internet access is needed. Never forward these ports.
 2. Copy only [denon_insight](custom_components/denon_insight) into the `custom_components` folder inside your HA configuration directory. Restart Home Assistant when convenient. No HACS listing or automatic updates are implied.
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
-## Beta 10 preview: signal versus processing
+## Beta 11: audio discovery
+
+These three read-only sensors use the shared 90-second snapshot, not real-time meters. Both profiles use a single additional HTTP POST on LAN port 8080 (`AppCommand0300.xml`, fixed queries only, no credentials or TLS pin sent). This endpoint is unencrypted even on the X3700H; its existing HTTPS web reads retain their verification. Use a trusted LAN. Standby skips this batch. Unsupported or missing data is unknown. No new controls or timers.
+
+- **Input channels**: signal flags, e.g. FL, FR, C, LFE, SL, SR. This does not describe Atmos object positions.
+- **Active speakers**: receiver output flags, e.g. TML and TMR for Top Middle. An indicated SW output does not prove a subwoofer is physically connected. Both sensors include a `channels` list.
+- **Available sound modes**: selected label as state, current group’s choices in `available_modes`. Refresh after a source change before interpreting the list. These labels are not setter commands. The existing optional listening selector is unchanged.
+
+See [upstream observations](docs/upstream-sound-modes.md) and [offline tests](test_discovery.py). S770H discovery verified during playback; X3700H hardware confirmation pending.
+
+## Signal versus processing
 
 Compare **Input signal** (the receiver’s input, such as PCM) with **Sound mode** (its processing mode, such as Multi Ch In). Both remain web snapshots. Two new sensors observe Home Assistant’s existing Denon AVR main-zone player, without extra receiver requests:
 
@@ -161,13 +172,13 @@ Use `PURE DIRECT` for the other mode. Record the previous mode and restore it af
 
 ## Design and troubleshooting
 
-`config_flow` identifies the model → `Receiver` selects the profile → 21 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, new Telnet session or firmware operation. The two mode sensors subscribe to local HA state changes. A timeout on either critical web read (power or information) gets one read-only retry after 0.5 seconds, up to two extra requests per scan. No setting is resent. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
+`config_flow` identifies the model → `Receiver` selects the profile → 21 serial web reads plus one optional audio batch when on → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, new Telnet session or firmware operation. The two mode sensors subscribe to local HA state changes. A timeout on either critical web read (power or information) gets one read-only retry after 0.5 seconds, up to two extra requests per scan. No setting is resent. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
 
 ## Roadmap
 
 - **Completed:** [Beta 9](https://github.com/bdini13/ha-denon-insight/releases/tag/v0.2.0b9) — faster Audyssey readback.
-- **Now:** Beta 10 — [sound-mode filtering and timeout tests](test_live_mode.py).
-- **Next:** Compare both mode sensors with live playback.
+- **Now:** Beta 11 — [channel and mode discovery](test_discovery.py).
+- **Next:** Verify the new indicators during X3700H playback.
 - **Later:** Further controls depend on hardware validation.
 
 ## Development

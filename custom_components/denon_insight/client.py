@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 
 import aiohttp
 
+from .discovery import KEYS, REQUEST, decode_discovery
 from .inputs import MAPS, PORTS, indexed_codes
 from .speakers import MENU, VIDEO_MENU, VIDEO_SECTIONS, menu_summary
 
@@ -179,8 +180,20 @@ class Receiver:
         self.pin = aiohttp.Fingerprint(bytes.fromhex(pin)) if pin else True
 
     async def _read(self, url):
-        async with self.session.get(
+        return await self._bounded(self.session.get, url)
+
+    async def _discovery(self):
+        return await self._bounded(
+            self.session.post,
+            f"http://{self.host}:8080/goform/AppCommand0300.xml",
+            data=REQUEST,
+            headers={"Content-Type": "text/xml; charset=utf-8"},
+        )
+
+    async def _bounded(self, request, url, **kwargs):
+        async with request(
             url,
+            **kwargs,
             allow_redirects=False,
             timeout=aiohttp.ClientTimeout(total=4),
             ssl=self.pin if url.startswith("https:") else True,
@@ -222,6 +235,12 @@ class Receiver:
                     raise
                 data.update(dict.fromkeys(FIELDS[root]))
             await asyncio.sleep(0.15)
+        data.update(dict.fromkeys(KEYS))
+        if data["main_power"] == "On" and self.session is not None:
+            try:
+                data.update(decode_discovery(parse(await self._discovery())))
+            except (aiohttp.ClientError, TimeoutError, ValueError, ET.ParseError):
+                pass
         if data["main_power"] != "On":
             data.update(dict.fromkeys([*HDMI, "sound_mode", "input_signal"]))
         return data

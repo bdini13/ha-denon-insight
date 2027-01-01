@@ -15,12 +15,14 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
 from .client import FIELDS
+from .discovery import KEYS
 from .hdmi import PAIR_FIELDS, signal_path
 from .labels import LABELS
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     sensors = [InsightSensor(entry, key) for group in FIELDS.values() for key in group]
+    sensors.extend(InsightSensor(entry, key) for key in KEYS)
     async_add_entities([*sensors, ModeSensor(entry, False), ModeSensor(entry, True)])
 
 
@@ -42,6 +44,13 @@ class InsightSensor(CoordinatorEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         """Keep raw states compatible with existing automations."""
+        if self.key in KEYS:
+            value = self.coordinator.data.get(self.key)
+            if not value:
+                return None
+            if self.key == "available_sound_modes":
+                return {"available_modes": list(value[1])}
+            return {"channels": list(value)}
         if self.key in PAIR_FIELDS:
             return signal_path(self.native_value)
         label = LABELS.get(self.key, {}).get(self.native_value)
@@ -49,7 +58,10 @@ class InsightSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return self.coordinator.data.get(self.key)
+        value = self.coordinator.data.get(self.key)
+        if value and self.key in KEYS:
+            return value[0] if self.key == "available_sound_modes" else ", ".join(value)
+        return value
 
 
 class ModeSensor(SensorEntity):
