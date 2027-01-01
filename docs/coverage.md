@@ -35,3 +35,6 @@ This is a functional comparison, not a promise of command parity. A read does no
 1. Compare active HDMI and source transitions with each on-screen display. Check stale data after standby.
 2. Decode settings against model manuals and user-visible labels. Preserve raw zero, distinguish disabled from active and handle per-channel units.
 3. Add read-only configuration diffs. Any future control needs model-specific availability, explicit opt-in, bounds and readback. Keep playback and grouping in their existing integrations where possible.
+### Beta 11 — optional AppCommand discovery
+
+One fixed read-only POST per active snapshot for input channels, receiver-indicated outputs and current-group mode labels. S770H verified on hardware; X3700H simulated only. No sound-mode writes or level metering. See [SDK and Core contribution notes](upstream-sound-modes.md).

@@ -80,7 +80,7 @@ class Live(unittest.IsolatedAsyncioTestCase):
         )
         sensors = []
         await sensor.async_setup_entry(None, entry, sensors.extend)
-        self.assertEqual(len(sensors), 67)
+        self.assertEqual(len(sensors), 70)
         raw, stable = sensors[-2:]
         calls = []
 
