@@ -1,7 +1,7 @@
 # Denon Insight · Home Assistant
 
 [![CI](https://github.com/bdini13/ha-denon-insight/actions/workflows/check.yml/badge.svg)](https://github.com/bdini13/ha-denon-insight/actions/workflows/check.yml)
-![Stage](https://img.shields.io/badge/stage-preview-ffb454) ![Home Assistant](https://img.shields.io/badge/Home_Assistant-local_polling-18bcf2) ![S770H](https://img.shields.io/badge/AVR-S770H-067d68) ![X3700H](https://img.shields.io/badge/AVR-X3700H-067d68) ![Scope](https://img.shields.io/badge/receiver-read_only-7155c2)
+![Stage](https://img.shields.io/badge/stage-preview-ffb454) ![Home Assistant](https://img.shields.io/badge/Home_Assistant-local_polling-18bcf2) ![S770H](https://img.shields.io/badge/AVR-S770H-067d68) ![X3700H](https://img.shields.io/badge/AVR-X3700H-067d68) ![Scope](https://img.shields.io/badge/controls-opt_in-7155c2)
 
 See what a Denon receiver reports **without taking its Telnet connection**. Keep Home Assistant’s Denon AVR integration for controls and HEOS for music. Insight adds a separate diagnostic device. Independent community software; not affiliated with Denon, Dirac or Home Assistant.
 
@@ -14,7 +14,7 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 | AVR-S770H | HTTP 11080 | option 8 | Active HDMI and PCM readback |
 | AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
 
-Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **65 sensor slots per device, not 65 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. This preview never writes receiver settings.
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **65 sensor slots per device, not 65 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. Polling never writes settings. Beta 6 adds optional controls, disabled by default.
 
 | Group | Entities |
 |---|---|
@@ -93,9 +93,25 @@ Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://githu
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
+## Beta 6 preview: native audio selectors
+
+**Disabled by default. Selecting an option changes the main zone and may change perceived loudness.** Install the built-in Denon AVR integration at the same IPv4 address first. In Settings → Devices & services → Denon Insight → device → Entities, show disabled entities and enable only the selectors you need. No blueprint is required. Disabling a selector does not undo a previous change.
+
+| Selector | Options | Requirements |
+|---|---|---|
+| Listening mode | DIRECT, PURE DIRECT, STEREO | Native player must advertise all three. Other modes appear as unknown here; see the sound mode sensor. |
+| MultEQ | Reference, L/R Bypass, Flat, Off | Available Audyssey setting |
+| Dynamic Volume | Heavy, Medium, Light, Off | Available Audyssey setting |
+| Dynamic EQ | On, Off | Fresh, adjustable web setting required; cached native state is not used |
+| Dialogue enhancer | Off, Low, Medium, High | Healthy native Telnet connection and recognized enhancement level; not dialogue level trim or DTS dialog control |
+
+Before trying one, record the original input, mode and processing settings. Leave the input unchanged. Direct modes bypass processing; All Zone Stereo blocks these controls. Stereo is not a restore button. Restore the original settings manually. If confirmation fails, check the receiver before retrying. There is no automatic retry or rollback. The receiver can apply a command even if confirmation fails.
+
+Selectors reuse the built-in integration’s existing denonavr runtime (API checked against 1.3.3), not a second Telnet connection. User calls require control permission on the bound main-zone player. System automations run with system privileges. This depends on Core internals and may break on updates. Audyssey controls check the web setting before and after changes; mode and dialogue rely on native state. The UI can lag until the next coordinator refresh. A reported dialogue level is not proof of support on every input. Validation used simulated receivers in isolated HA, not live switching. Leave controls disabled if the model, host or capabilities cannot be confirmed.
+
 ## Optional Dynamic EQ control
 
-[Dynamic EQ script blueprint](blueprints/dynamic_eq.yaml) · Uses the built-in Denon AVR integration, not an Insight sensor. The component remains read-only. This separate script **changes audio processing** on the current input when run. It requires Audyssey calibration and an available Dynamic EQ setting. Tested in the HA script engine with synthetic state only; physical switching is not verified.
+[Dynamic EQ script blueprint](blueprints/dynamic_eq.yaml) · Uses the built-in Denon AVR integration, not an Insight sensor. The script works independently of the optional selectors. This separate script **changes audio processing** on the current input when run. It requires Audyssey calibration and an available Dynamic EQ setting. Tested in the HA script engine with synthetic state only; physical switching is not verified.
 
 1. Copy the YAML to `blueprints/script/denon_insight/dynamic_eq.yaml` under the HA configuration directory. Reload scripts when convenient. Create a script from the blueprint for the desired on/off value and select your **main-zone** receiver.
 2. Record the current input, listening mode and Dynamic EQ setting. Run manually when a sound change is acceptable. Avoid changing sources during the operation.
@@ -104,7 +120,7 @@ Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://githu
 
 ## Optional listening-mode script
 
-[Home Assistant script blueprint](blueprints/direct.yaml) · **Separate from the read-only integration.** Uses the built-in Denon AVR media player; Insight sensors are not required. Tested in the Home Assistant script engine with synthetic state and a recording service, not by switching hardware.
+[Home Assistant script blueprint](blueprints/direct.yaml) · **Separate from the integration.** Uses the built-in Denon AVR media player; Insight sensors are not required. Tested in the Home Assistant script engine with synthetic state and a recording service, not by switching hardware.
 
 1. Copy `blueprints/direct.yaml` to `blueprints/script/denon_insight/direct.yaml` under the HA configuration directory. Reload scripts when safe, then create a script from the blueprint.
 2. Select the main-zone Denon AVR entity for your S770H or X3700H (not a HEOS player). Create one script per desired mode: Direct, Pure Direct or Stereo.
