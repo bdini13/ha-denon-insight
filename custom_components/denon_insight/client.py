@@ -6,6 +6,8 @@ from xml.etree import ElementTree as ET
 
 import aiohttp
 
+from .speakers import MENU, menu_summary
+
 PROFILES = {
     "AVR-S770H": ("http", 11080, ("option", 8)),
     "AVR-X3700H": ("https", 10443, ("audio", 6)),
@@ -24,6 +26,9 @@ HDMI = {
     )
 }
 FIELDS = {
+    "listSetupMenu": MENU,
+    "GraphicEQ": {"graphic_eq": "Enable", "headphone_eq": "Headphone/Enable"},
+    "Distances": {"distance_map_raw": "List", "distance_unit_code": "Unit"},
     "Information": {
         "firmware": "Firmware/Version",
         "sound_mode": "Audio/SoundMode",
@@ -85,6 +90,9 @@ def routes(model):
         "AudioDelay": PROFILES[model][2],
         "Audyssey": ("audio", 9),
         "Crossovers": ("speakers", 6),
+        "listSetupMenu": ("speakers", 1),
+        "Distances": ("speakers", 4),
+        "GraphicEQ": ("audio", 10),
         "Volume": ("audio", 7),
         "FrontDisplay": ("general", 10),
         "ECO": ("general", 3),
@@ -114,13 +122,15 @@ def decode(root, body):
     xml = parse(body)
     if xml.tag != root:
         raise ValueError("Unexpected response")
+    if root == "listSetupMenu":
+        return menu_summary(xml)
     data = {}
     for key, path in FIELDS[root].items():
         x = xml.find(path)
         v = None
         if x is not None and x.get("display") != "1":
             v = (x.text or "").strip()
-            if key == "crossover_map":
+            if key in ("crossover_map", "distance_map_raw"):
                 v = ", ".join(
                     f"{s.get('index')}: {s.text}"
                     for s in x.findall("Speaker")
@@ -130,6 +140,8 @@ def decode(root, body):
                 v = None
             if key.endswith("_power"):
                 v = POWER.get(v)
+            if root == "GraphicEQ":
+                v = {"1": "On", "2": "Off"}.get(v)
         data[key] = v
     if root == "Information" and not data["resolution"]:
         data.update(dict.fromkeys(HDMI))

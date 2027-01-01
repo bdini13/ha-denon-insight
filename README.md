@@ -14,7 +14,7 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 | AVR-S770H | HTTP 11080 | option 8 | Playing PCM; standby not required |
 | AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
 
-Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **41 sensor slots per device, not 41 guaranteed values.** Active HDMI and changes to audio modes have not been validated. This preview never writes receiver settings.
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **48 sensor slots per device, not 48 guaranteed values.** Active HDMI and changes to audio modes have not been validated. This preview never writes receiver settings.
 
 | Group | Entities |
 |---|---|
@@ -22,10 +22,14 @@ Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.
 | Audio | Sound mode, input signal, crossover map, delay, TV delay, auto lip sync |
 | Audyssey | MultEQ, Dynamic EQ, Dynamic Volume, reference offset, LFC, containment |
 | Volume | Limit, power-on level, mute level |
+| Speakers | Selectable, grayed-out and unavailable setup sections; raw indexed distances and unit code |
+| EQ | Speaker graphic EQ and headphone EQ settings |
 | Audio settings | Restorer, subwoofer trims 1 and 2 (raw codes, not dB) |
 | Power settings | ECO startup, ECO overlay, main and Zone 2 auto standby |
 | HDMI settings | Audio output, pass-through, HDMI control, ARC, TV audio switching |
 | HDMI | Resolution, HDR, color space, pixel depth, ALLM, QFT, QMS, FRL rate |
+
+The speaker menu reports what the receiver offers **in its current state**. `Speaker available` lists selectable sections (3), `Speaker disabled` lists grayed-out sections (2), and `Speaker unavailable` lists sections marked unavailable (1). An empty category is unknown. Heading and undefined codes are ignored. A menu item alone cannot establish support or a way to enable it. Distance values are calibration codes, not measured room dimensions. EQ settings are decoded to On/Off; they do not indicate active processing.
 
 Power is decoded to On or Standby. Other values are receiver text or **raw codes**, not normalized units or booleans. Crossover keys are speaker indices. A stored setting need not be active. Unknown means missing, hidden, unreadable or no signal. Standby suppresses live audio and HDMI signals, not stored HDMI settings. ARC is a configuration code, not proof of an active return channel. Without resolution, HDMI flags are also suppressed so a zero is not mistaken for negotiated status.
 
@@ -62,7 +66,7 @@ Use `PURE DIRECT` for the other mode. Record the previous mode and restore it af
 
 ## Design and troubleshooting
 
-`config_flow` identifies the model → `Receiver` selects the profile → 12 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
+`config_flow` identifies the model → `Receiver` selects the profile → 15 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
 
 ## Development
 
