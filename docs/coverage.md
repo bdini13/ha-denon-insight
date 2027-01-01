@@ -20,8 +20,8 @@ This is a functional comparison, not a promise of command parity. A read does no
 | Volume scale, limit, startup and mute behavior | Advanced | All except scale; raw values |
 | ECO mode, default, overlay, auto standby, front display | Advanced | Mode, startup, overlay, standby and dimmer readback |
 | Network control, names, DHCP, addresses, connectivity checks, AirPlay | Advanced | Exclude identifying data and active tests |
-| Audio codec, sample rate, input signal, resolution | Advanced, CLI | Signal and resolution fields; no codec inference or sample rate |
-| Power, source and state events; terminal status, watch, JSON and keyboard controls | Core, CLI | Polling only; no second Telnet client |
+| Audio codec, sample rate, input signal, resolution | Advanced, CLI | Signal and resolution from web snapshots; reported and three-second stable processing modes from native HA events (Beta 10); no codec inference or sample rate |
+| Power, source and state events; terminal status, watch, JSON and keyboard controls | Core, CLI | Web polling plus local Home Assistant state events for reported and stable sound modes; no second Telnet client |
 | Metadata, Spotify, play/pause, skip, repeat, shuffle, queues, groups, favorites, search, playlists, browse, URLs, streams and physical inputs | HEOS, CLI | Delegate music to HEOS |
 | HDMI format, HDR, depth, link flags, color space | Web | S770H active XML checked; split input/output attributes for complete pairs. X3700H active validation pending |
 | Speaker distances, crossover, EQ, surround parameters | Web | Indexed crossovers, raw distances, speaker menu availability and graphic EQ enable states; no band edits or test tones |

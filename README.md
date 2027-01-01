@@ -14,7 +14,7 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 | AVR-S770H | HTTP 11080 | option 8 | Active HDMI and PCM readback |
 | AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
 
-Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **65 sensor slots per device, not 65 guaranteed values.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. Polling never writes settings. Beta 6 adds optional controls, disabled by default.
+Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **67 sensor slots per device: 65 web diagnostics and two native-player observations.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. Polling never writes settings. Beta 6 adds optional controls, disabled by default.
 
 | Group | Entities |
 |---|---|
@@ -93,7 +93,16 @@ Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://githu
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
-## Beta 9 preview: native audio selectors
+## Beta 10 preview: signal versus processing
+
+Compare **Input signal** (the receiver’s input, such as PCM) with **Sound mode** (its processing mode, such as Multi Ch In). Both remain web snapshots. Two new sensors observe Home Assistant’s existing Denon AVR main-zone player, without extra receiver requests:
+
+- **Reported sound mode** follows `sound_mode_raw` immediately, including brief changes.
+- **Stable sound mode** holds the last confirmed mode until the report stays unchanged for three seconds on the same source. A source change, missing data or standby clears it. For example, a one-second Atmos report interrupts the raw history but leaves a confirmed Multi Ch In on the dashboard.
+
+Neither field proves the source file’s codec or object metadata. Use the stable value for display only. Neither sensor participates in control decisions. Without a matching native player both read unknown; binding is checked locally every 30 seconds.
+
+## Native audio selectors
 
 Beta 9 publishes confirmed Audyssey values to the selector and matching sensor without waiting for the full diagnostics scan. A missing command acknowledgement triggers readback, not another write. The command dispatch budget is 5 seconds inside a 20-second confirmation window. Allow additional time for Home Assistant service calls; an HTTP timeout alone does not establish whether the setting changed.
 
@@ -152,7 +161,14 @@ Use `PURE DIRECT` for the other mode. Record the previous mode and restore it af
 
 ## Design and troubleshooting
 
-`config_flow` identifies the model → `Receiver` selects the profile → 21 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, Telnet session, firmware operation or continuous event subscription. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
+`config_flow` identifies the model → `Receiver` selects the profile → 21 serial XML reads → one coordinator per entry → sensor entities. Poll interval: 90 seconds. No account, cloud service, new Telnet session or firmware operation. The two mode sensors subscribe to local HA state changes. A timeout on either critical web read (power or information) gets one read-only retry after 0.5 seconds, up to two extra requests per scan. No setting is resent. Optional request failures clear only the affected group; power or information errors fail the refresh. Redirects are refused. Wrong model? Check the address and port 8080. No signal? Compare with the on-screen Information page during playback. Missing delay? Check the profile before assuming both devices use the same API.
+
+## Roadmap
+
+- **Completed:** [Beta 9](https://github.com/bdini13/ha-denon-insight/releases/tag/v0.2.0b9) — faster Audyssey readback.
+- **Now:** Beta 10 — [sound-mode filtering and timeout tests](test_live_mode.py).
+- **Next:** Compare both mode sensors with live playback.
+- **Later:** Further controls depend on hardware validation.
 
 ## Development
 
