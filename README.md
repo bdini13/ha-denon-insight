@@ -36,6 +36,16 @@ Power is decoded to On or Standby. Other values are receiver text or **raw codes
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
+## Optional listening-mode script
+
+[Home Assistant script blueprint](blueprints/direct.yaml) · **Separate from the read-only integration.** Uses the built-in Denon AVR media player; Insight sensors are not required. Tested in the Home Assistant script engine with synthetic state and a recording service, not by switching hardware.
+
+1. Copy `blueprints/direct.yaml` to `blueprints/script/denon_insight/direct.yaml` under the HA configuration directory. Reload scripts when safe, then create a script from the blueprint.
+2. Select the main-zone Denon AVR entity for your S770H or X3700H (not a HEOS player). Create one script per desired mode: Direct, Pure Direct or Stereo.
+3. Note the current mode. Run manually only when it is safe to change the sound. If the device is off, unavailable, already in that mode or does not list it, the script skips the command. Otherwise it requests the mode once and waits up to 20 seconds for HA confirmation. A timeout is not a rollback. Check the AVR before retrying.
+
+No power, volume or source commands are sent. Stereo is a separate selection, **not** a restore function. Use the native player to restore the original mode. Script instances are independent; do not run competing selections together.
+
 ## Direct is not Dirac
 
 Both manuals describe **Direct** and **Pure Direct**. To select a mode, use the existing Denon AVR media player, not an Insight sensor. Check its `sound_mode_list` and current source first. The following optional HA action changes playback processing; it is never run by Insight:
