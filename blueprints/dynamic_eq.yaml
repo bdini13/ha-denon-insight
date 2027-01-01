@@ -1,0 +1,60 @@
+blueprint:
+  name: Denon Insight • Audyssey Dynamic EQ
+  description: >-
+    Manually set Dynamic EQ on the active input of a calibrated AVR-S770H
+    or AVR-X3700H main zone. This changes audio processing.
+  domain: script
+  input:
+    receiver:
+      name: Denon AVR main zone
+      selector:
+        entity:
+          filter:
+            - domain: media_player
+              integration: denonavr
+    enabled:
+      name: Enable Dynamic EQ
+      selector:
+        boolean: {}
+mode: single
+sequence:
+  - variables:
+      avr: !input receiver
+      desired: !input enabled
+      original_source: "{{ state_attr(avr, 'source') }}"
+      original_mode: "{{ state_attr(avr, 'sound_mode') }}"
+  - condition: template
+    value_template: >-
+      {{ states(avr) in ['on', 'playing', 'idle', 'paused']
+         and desired is boolean and original_source is string and original_source
+         and original_mode is string and original_mode
+         and 'DIRECT' not in (original_mode | upper)
+         and (original_mode | lower) not in ['unknown','unavailable'] }}
+  - action: denonavr.update_audyssey
+    target:
+      entity_id: !input receiver
+  - condition: template
+    value_template: >-
+      {{ states(avr) in ['on', 'playing', 'idle', 'paused']
+         and state_attr(avr, 'source') == original_source
+         and state_attr(avr, 'sound_mode') == original_mode
+         and state_attr(avr, 'dynamic_eq') is boolean
+         and state_attr(avr, 'dynamic_eq') != desired }}
+  - action: denonavr.set_dynamic_eq
+    target:
+      entity_id: !input receiver
+    data:
+      dynamic_eq: !input enabled
+  - action: denonavr.update_audyssey
+    target:
+      entity_id: !input receiver
+  - wait_template: >-
+      {{ states(avr) in ['on', 'playing', 'idle', 'paused']
+         and state_attr(avr, 'source') == original_source
+         and state_attr(avr, 'sound_mode') == original_mode
+         and state_attr(avr, 'dynamic_eq') is sameas desired }}
+    timeout: '00:00:20'
+  - if: "{{ not wait.completed }}"
+    then:
+      - stop: Dynamic EQ not confirmed on the original input. Check the AVR before retrying.
+        error: true

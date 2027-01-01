@@ -66,6 +66,15 @@ This branch includes source-install metadata for Home Assistant Core 2026.12.4 o
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
+## Optional Dynamic EQ control
+
+[Dynamic EQ script blueprint](blueprints/dynamic_eq.yaml) · Uses the built-in Denon AVR integration, not an Insight sensor. The component remains read-only. This separate script **changes audio processing** on the current input when run. It requires Audyssey calibration and an available Dynamic EQ setting. Tested in the HA script engine with synthetic state only; physical switching is not verified.
+
+1. Copy the YAML to `blueprints/script/denon_insight/dynamic_eq.yaml` under the HA configuration directory. Reload scripts when convenient. Create a script from the blueprint for the desired on/off value and select your **main-zone** receiver.
+2. Record the current input, listening mode and Dynamic EQ setting. Run manually when a sound change is acceptable. Avoid changing sources during the operation.
+3. The script skips Direct/Pure Direct and inactive receivers. It requests an Audyssey refresh, checks the input and mode again, and sends at most one change if the reported value is a boolean and differs. A skipped run is not proof of a change.
+4. Following a write, it requests another refresh and waits up to 20 seconds for HA to report the requested value on the original input and mode. This checks HA state, not an independent hardware measurement. There is no retry or automatic rollback. Check the AVR after a timeout; restore the previous setting on the same input if needed.
+
 ## Optional listening-mode script
 
 [Home Assistant script blueprint](blueprints/direct.yaml) · **Separate from the read-only integration.** Uses the built-in Denon AVR media player; Insight sensors are not required. Tested in the Home Assistant script engine with synthetic state and a recording service, not by switching hardware.
