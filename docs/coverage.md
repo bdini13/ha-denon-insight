@@ -30,6 +30,8 @@ This is a functional comparison, not a promise of command parity. A read does no
 | Channel levels, tone, Quick Select options | Web | S770H XML observed; no controls yet |
 | Dirac, tactile transducer, XLR, installer test routines | Shared UI references | Unconfirmed or unsupported; no entities or tests |
 
+See the [model and workflow gap inventory](feature-audit.md) for decisions and upstream candidates.
+
 ## Validation backlog
 
 1. Compare active HDMI and source transitions with each on-screen display. Check stale data after standby.
@@ -37,4 +39,4 @@ This is a functional comparison, not a promise of command parity. A read does no
 3. Add read-only configuration diffs. Any future control needs model-specific availability, explicit opt-in, bounds and readback. Keep playback and grouping in their existing integrations where possible.
 ### Beta 11 — optional AppCommand discovery
 
-One fixed read-only POST per active snapshot for input channels, receiver-indicated outputs and current-group mode labels. S770H verified on hardware; X3700H simulated only. No sound-mode writes or level metering. See [SDK and Core contribution notes](upstream-sound-modes.md).
+One fixed read-only POST per active snapshot for input channels, receiver-indicated outputs and current-group mode labels. Both models verified during Atmos playback. See [control acceptance](control-acceptance.md). No sound-mode writes or level metering. See [SDK and Core contribution notes](upstream-sound-modes.md).

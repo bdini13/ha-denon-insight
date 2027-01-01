@@ -12,7 +12,7 @@ See what a Denon receiver reports **without taking its Telnet connection**. Keep
 | Profile | Setup | Audio delay | Hardware check |
 |---|---|---|---|
 | AVR-S770H | HTTP 11080 | option 8 | Active HDMI and PCM readback |
-| AVR-X3700H | HTTPS 10443 | audio 6 | Standby with network control |
+| AVR-X3700H | HTTPS 10443 | audio 6 | Standby and active Atmos discovery |
 
 Both profiles loaded and unloaded together in isolated Home Assistant Core 2026.12.4. Other models are rejected. **70 sensor slots per device: 65 web diagnostics, three audio discovery sensors and two native-player observations.** The S770H returned live HDMI fields matching the receiver XML. X3700H active HDMI and physical mode changes remain unverified. Polling never writes settings. Beta 6 adds optional controls, disabled by default.
 
@@ -102,7 +102,7 @@ These three read-only sensors use the shared 90-second snapshot, not real-time m
 - **Active speakers**: receiver output flags, e.g. TML and TMR for Top Middle. An indicated SW output does not prove a subwoofer is physically connected. Both sensors include a `channels` list.
 - **Available sound modes**: selected label as state, current group’s choices in `available_modes`. Refresh after a source change before interpreting the list. These labels are not setter commands. The existing optional listening selector is unchanged.
 
-See [upstream observations](docs/upstream-sound-modes.md) and [offline tests](test_discovery.py). S770H discovery verified during playback; X3700H hardware confirmation pending.
+See [upstream observations](docs/upstream-sound-modes.md) and [offline tests](test_discovery.py). Discovery verified during Atmos playback on both models. See [control acceptance](docs/control-acceptance.md) for separate write limits.
 
 ## Signal versus processing
 
@@ -114,6 +114,8 @@ Compare **Input signal** (the receiver’s input, such as PCM) with **Sound mode
 Neither field proves the source file’s codec or object metadata. Use the stable value for display only. Neither sensor participates in control decisions. Without a matching native player both read unknown; binding is checked locally every 30 seconds.
 
 ## Native audio selectors
+
+**Beta 12 candidate, not a published build:** a timeout on an Audyssey read permits one additional passive read per phase, within the existing deadline. This never retries a setting command. A raw decoder change can invalidate the request even if its group did not change. See [hardware limits](docs/control-acceptance.md).
 
 Beta 9 publishes confirmed Audyssey values to the selector and matching sensor without waiting for the full diagnostics scan. A missing command acknowledgement triggers readback, not another write. The command dispatch budget is 5 seconds inside a 20-second confirmation window. Allow additional time for Home Assistant service calls; an HTTP timeout alone does not establish whether the setting changed.
 
@@ -177,8 +179,9 @@ Use `PURE DIRECT` for the other mode. Record the previous mode and restore it af
 ## Roadmap
 
 - **Completed:** [Beta 9](https://github.com/bdini13/ha-denon-insight/releases/tag/v0.2.0b9) — faster Audyssey readback.
-- **Now:** Beta 11 — [channel and mode discovery](test_discovery.py).
-- **Next:** Verify the new indicators during X3700H playback.
+- **Completed:** [Beta 11](https://github.com/bdini13/ha-denon-insight/releases/tag/v0.2.0b11) — channel and mode discovery.
+- **Now:** Beta 12 development — [control reliability and acceptance tests](test_control_acceptance.py).
+- **Next:** Confirm selector restoration under supervision. Prioritize passive additions from the [Beta 13 feature audit](docs/feature-audit.md).
 - **Later:** Further controls depend on hardware validation.
 
 ## Development

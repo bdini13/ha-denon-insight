@@ -68,7 +68,7 @@ async def change(resolve, key, value, read, *, decoder_pending=None):
         if key == "mode":
             return True
         raw = getattr(avr, "sound_mode_raw", None)
-        if avr.sound_mode == mode and (key != "dynamic_eq" or raw == original_raw):
+        if avr.sound_mode == mode and raw == original_raw:
             return True
         # Only the observed decoder pair is interchangeable, and only after
         # the single EQ write. A fresh, adjustable web read must still match.
@@ -81,9 +81,27 @@ async def change(resolve, key, value, read, *, decoder_pending=None):
         )
         return True
 
-    async def audyssey():
+    retried = set()
+
+    async def audyssey(*, phase):
         decoder = (avr.sound_mode, getattr(avr, "sound_mode_raw", None))
-        xml = parse((await read()).encode("utf8"))
+        while True:
+            try:
+                xml = parse((await read()).encode("utf8"))
+                break
+            except TimeoutError:
+                if phase in retried:
+                    raise HomeAssistantError(
+                        f"Audyssey read timed out {phase} dispatch. Check the AVR."
+                    ) from None
+                retried.add(phase)
+                await asyncio.sleep(0.5)
+                if not guard():
+                    return None
+            except ERRORS as err:
+                raise HomeAssistantError(
+                    f"Audyssey read failed {phase} dispatch ({type(err).__name__}). Check the AVR."
+                ) from None
         if not guard():
             return None
         # A reply sampled under the previous decoder cannot confirm the new one.
@@ -118,7 +136,7 @@ async def change(resolve, key, value, read, *, decoder_pending=None):
             await avr.soundmode.async_dialog_enhancer(value)
         else:
             # Native refresh errors may be swallowed. Require live web data.
-            before = await audyssey()
+            before = await audyssey(phase="before")
             if before == value:
                 return
             try:
@@ -151,7 +169,7 @@ async def change(resolve, key, value, read, *, decoder_pending=None):
             require(avr.telnet_healthy)
             current = avr.soundmode.dialog_enhancer
         else:
-            current = await audyssey()
+            current = await audyssey(phase="after")
         if current == value:
             return
         await asyncio.sleep(0.5)
