@@ -33,6 +33,16 @@ The speaker menu reports what the receiver offers **in its current state**. `Spe
 
 Power is decoded to On or Standby. Other values are receiver text or **raw codes**, not normalized units or booleans. Crossover keys are speaker indices. A stored setting need not be active. Unknown means missing, hidden, unreadable or no signal. Standby suppresses live audio and HDMI signals, not stored HDMI settings. ARC is a configuration code, not proof of an active return channel. Without resolution, HDMI flags are also suppressed so a zero is not mistaken for negotiated status.
 
+### Readable settings without breaking automations
+
+Look for the `setting_label` attribute in Developer Tools → States. For example, `1` means **Heavy** for Dynamic Volume but **Off** for Restorer. The primary sensor state remains the original code. Unknown codes and empty values have no label. These are stored settings, not proof that processing is active in the current sound mode.
+
+[Code mappings](custom_components/denon_insight/labels.py) cover speaker preset, MultEQ, Dynamic EQ, Dynamic Volume, LFC, reference offset, Restorer, mute level, ECO mode/startup/overlay, both standby timers and dimmer. Based on the [Advanced Audio select definitions](https://github.com/tadasburovas/Denon-Advanced-Audio/blob/4c8609d231cf937b89f768c532f28f91884045d2/custom_components/denon_advanced_audio/select.py) and switch conventions. Not every value has been exercised on hardware.
+
+```jinja
+{{ state_attr('sensor.example_dynamic_volume', 'setting_label') or 'Unknown' }}
+```
+
 ## Installation options
 
 [![GitHub prereleases](https://img.shields.io/github/v/release/bdini13/ha-denon-insight?include_prereleases&label=preview)](https://github.com/bdini13/ha-denon-insight/releases)
