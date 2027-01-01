@@ -93,7 +93,11 @@ Use the `denon-insight-<version>.zip` asset from [GitHub Releases](https://githu
 3. In **Settings → Devices & services → Add integration → Denon Insight**, enter the receiver address, without a port. For the S770H leave the fingerprint blank. For a self-signed X3700H, inspect the certificate in a trusted browser connection to `https://<receiver>:10443`, independently confirm its SHA-256 fingerprint and paste the 64 hexadecimal digits (colons allowed). Blank uses normal certificate validation. A changed certificate requires reverification. Identification and S770H telemetry use unauthenticated HTTP; TLS pinning applies only to X3700H telemetry.
 4. Repeat per receiver. The address is the entry identity. For an address or pin change, verify the new details and recreate the entry. To stop polling, disable the entry. To uninstall, remove the entry before removing the component and restarting.
 
-## Beta 8 preview: native audio selectors
+## Beta 9 preview: native audio selectors
+
+Beta 9 publishes confirmed Audyssey values to the selector and matching sensor without waiting for the full diagnostics scan. A missing command acknowledgement triggers readback, not another write. The command dispatch budget is 5 seconds inside a 20-second confirmation window. Allow additional time for Home Assistant service calls; an HTTP timeout alone does not establish whether the setting changed.
+
+With any Audyssey selector enabled, an active, bound receiver outside Direct modes gets one shared read of the Audyssey page every 5 seconds for remote changes. This is in addition to normal diagnostics. Polls skip busy controls and standby; invalid readings can temporarily leave controls unavailable. Disabled selectors add no polling when all three are disabled. Fast synchronization covers Dynamic EQ, Dynamic Volume and MultEQ, not the listening mode or dialogue controls.
 
 After a Dynamic EQ command, Insight can now confirm the setting across a switch between Multi Ch In and Dolby Atmos on the same input. It waits for Home Assistant and the native receiver connection to agree on the mode and checks the receiver’s web setting. This does not retry the command. Changing inputs, entering Direct or losing the binding still stops confirmation. If a command is unconfirmed, check the receiver before retrying: it may already have applied the change.
 

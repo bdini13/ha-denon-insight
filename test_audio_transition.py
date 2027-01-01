@@ -50,6 +50,8 @@ class Transition(unittest.IsolatedAsyncioTestCase):
                 data={"dynamic_eq": "2"},
                 last_update_success=True,
                 async_request_refresh=AsyncMock(),
+                async_update_listeners=Mock(),
+                audio_versions={},
             ),
         )
         entity = AudioSelect(entry, "dynamic_eq", asyncio.Lock())
@@ -80,9 +82,126 @@ class Transition(unittest.IsolatedAsyncioTestCase):
         ):
             reg.return_value.async_get_entity_id.return_value = "media_player.test"
             await entity.async_select_option("On")
+            entry.runtime_data.async_request_refresh.assert_not_awaited()
+            self.assertEqual(entity.current_option, "On")
+            entry.runtime_data.async_update_listeners.assert_called_once()
             wait.assert_awaited_once()
             self.assertEqual(web.await_count, 2)
             self.avr.async_dynamic_eq_on.assert_awaited_once()
+
+    async def test_timeout_after_apply_uses_read_not_retry(self):
+        self.avr.async_dynamic_eq_on.side_effect = TimeoutError
+        await self.run_eq()
+        self.avr.async_dynamic_eq_on.assert_awaited_once()
+        self.assertEqual(self.read.await_count, 2)
+
+    async def test_old_snapshot_cannot_revert_new_confirmation(self):
+        from unittest.mock import Mock
+
+        from custom_components import denon_insight as di
+        from custom_components.denon_insight.select import publish
+
+        coord = NS(
+            audio_versions={},
+            data={"dynamic_eq": "2"},
+            async_config_entry_first_refresh=AsyncMock(),
+            async_update_listeners=Mock(),
+        )
+
+        async def snapshot(model):
+            publish(coord, "dynamic_eq", "1")
+            return {"dynamic_eq": "2", "main_power": "On"}
+
+        hass = NS(config_entries=NS(async_forward_entry_setups=AsyncMock()))
+        entry = NS(data={"model": "AVR-X3700H", "host": "10.0.0.1"})
+        with (
+            patch.object(di, "DataUpdateCoordinator", return_value=coord) as make,
+            patch.object(di, "async_get_clientsession"),
+            patch.object(di, "Receiver") as receiver,
+        ):
+            receiver.return_value.snapshot.side_effect = snapshot
+            await di.async_setup_entry(hass, entry)
+            result = await make.call_args.kwargs["update_method"]()
+            self.assertEqual(result, {"dynamic_eq": "1", "main_power": "On"})
+
+    async def test_sync_audio_does_not_rebind_after_unload_during_read(self):
+        import asyncio
+        from unittest.mock import Mock
+
+        from custom_components.denon_insight.select import AudioSelect
+
+        coord = NS(
+            last_update_success=True,
+            audio_epoch=0,
+            data={},
+            audio_versions={},
+            async_update_listeners=Mock(),
+        )
+        entity = AudioSelect(
+            NS(entry_id="test", runtime_data=coord), "dynamic_eq", asyncio.Lock()
+        )
+        coord.audio_watchers = {entity: None}
+        entity.hass = Mock()
+
+        async def unload():
+            coord.audio_watchers.pop(entity)
+            entity.hass = None
+            return ON
+
+        with (
+            patch.object(
+                entity, "binding", return_value=(self.avr, "media_player.test")
+            ) as bind,
+            patch.object(entity, "read_audio", side_effect=unload) as read,
+        ):
+            await entity.sync_audio(None)
+            coord.audio_watchers[entity] = None  # A queued callback without hass.
+            await entity.sync_audio(None)
+            bind.assert_called_once()
+            read.assert_awaited_once()
+            coord.async_update_listeners.assert_not_called()
+
+    async def test_remote_eq_sync_ignores_old_snapshot_and_never_writes(self):
+        import asyncio
+        from unittest.mock import Mock
+
+        from custom_components.denon_insight.select import AudioSelect
+
+        coord = NS(
+            audio_versions={},
+            data={"dynamic_eq": "1"},
+            last_update_success=True,
+            async_update_listeners=Mock(),
+        )
+        entity = AudioSelect(
+            NS(entry_id="test", runtime_data=coord), "dynamic_eq", asyncio.Lock()
+        )
+        entity.hass = Mock()
+        coord.audio_epoch = 0
+        coord.audio_watchers = {entity: None}
+        with (
+            patch.object(
+                entity, "binding", return_value=(self.avr, "media_player.test")
+            ),
+            patch.object(entity, "read_audio", new=AsyncMock(return_value=OFF)) as web,
+        ):
+            await entity.sync_audio(None)
+            self.assertEqual(entity.current_option, "Off")
+            self.avr.async_dynamic_eq_off.assert_not_awaited()
+            async with entity.lock:
+                await entity.sync_audio(None)
+            web.assert_awaited_once()
+
+            async def stale():
+                coord.audio_epoch += 1
+                return ON
+
+            web.side_effect = stale
+            await entity.sync_audio(None)
+            self.assertEqual(entity.current_option, "Off")
+            web.side_effect = TimeoutError
+            await entity.sync_audio(None)
+            self.assertIsNone(entity.current_option)
 
     async def test_pcm_to_atmos_after_write(self):
         self.avr.async_dynamic_eq_on.side_effect = lambda: self.mode(ATMOS)
