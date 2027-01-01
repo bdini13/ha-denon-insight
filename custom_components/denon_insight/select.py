@@ -1,6 +1,7 @@
 """Optional controls over the existing main-zone Denon connection."""
 
 import asyncio
+from datetime import timedelta
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components.select import SelectEntity
@@ -8,9 +9,10 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import DOMAIN
+from . import DOMAIN, ERRORS
 from .client import FIELDS, PROFILES, Receiver, parse
 from .labels import LABELS
 
@@ -119,16 +121,26 @@ async def change(resolve, key, value, read, *, decoder_pending=None):
             before = await audyssey()
             if before == value:
                 return
-            if key == "dynamic_eq":
-                if value == "On":
-                    await avr.async_dynamic_eq_on()
-                else:
-                    await avr.async_dynamic_eq_off()
-                verifying_eq = True
-            elif key == "mult_eq":
-                await avr.async_set_multieq(value)
-            else:
-                await avr.async_set_dynamicvol(value)
+            try:
+                async with asyncio.timeout(5):
+                    if key == "dynamic_eq":
+                        if value == "On":
+                            await avr.async_dynamic_eq_on()
+                        else:
+                            await avr.async_dynamic_eq_off()
+                    elif key == "mult_eq":
+                        await avr.async_set_multieq(value)
+                    else:
+                        await avr.async_set_dynamicvol(value)
+            except Exception as err:
+                # denonavr is optional; its timeout class has a historical typo.
+                if not isinstance(err, TimeoutError) and not (
+                    type(err).__module__ == "denonavr.exceptions"
+                    and type(err).__name__ in ("AvrTimoutError", "AvrTimeoutError")
+                ):
+                    raise
+                # A missing acknowledgement is ambiguous. Only read from here.
+            verifying_eq = key == "dynamic_eq"
     for _ in range(40):
         if not guard():
             await asyncio.sleep(0.5)
@@ -160,6 +172,15 @@ NAMES = {
 async def async_setup_entry(hass, entry, async_add_entities):
     lock = asyncio.Lock()
     async_add_entities(AudioSelect(entry, k, lock) for k in OPTIONS)
+
+
+def publish(coordinator, key, raw):
+    # Notify both the selector and sensor without resetting the full poll timer.
+    versions = coordinator.audio_versions
+    versions[key] = versions.get(key, 0) + 1
+    if coordinator.data.get(key) != raw:
+        coordinator.data = {**coordinator.data, key: raw}
+        coordinator.async_update_listeners()
 
 
 class AudioSelect(CoordinatorEntity, SelectEntity):
@@ -252,6 +273,76 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
             return getattr(getattr(avr, "soundmode", None), "dialog_enhancer", None)
         return LABELS[self.key].get(self.coordinator.data.get(self.key))
 
+    async def read_audio(self):
+        data = self.entry.data
+        client = Receiver(
+            async_get_clientsession(self.hass),
+            data["host"],
+            data.get("pin", ""),
+        )
+        scheme, port, _ = PROFILES[data["model"]]
+        body = await client._read(
+            f"{scheme}://{client.host}:{port}/ajax/audio/get_config?type=9"
+        )
+        return body.decode("utf8")
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        if self.key not in FIELDS["Audyssey"]:
+            return
+        watchers = self.coordinator.audio_watchers
+        watchers[self] = None
+        self.async_on_remove(lambda: watchers.pop(self, None))
+        self.async_on_remove(
+            async_track_time_interval(self.hass, self.sync_audio, timedelta(seconds=5))
+        )
+
+    async def sync_audio(self, now):
+        coord = self.coordinator
+        watchers = coord.audio_watchers
+        if (
+            next(iter(watchers), None) is not self
+            or self.hass is None
+            or self.lock.locked()
+            or not coord.last_update_success
+        ):
+            return
+        avr, player = self.binding()
+        if not avr or "DIRECT" in avr.sound_mode.upper():
+            return
+        epoch = coord.audio_epoch
+
+        def identity():
+            return avr.input_func, avr.sound_mode, getattr(avr, "sound_mode_raw", None)
+
+        start = identity()
+        try:
+            xml = parse((await self.read_audio()).encode("utf8"))
+            if xml.tag != "Audyssey":
+                raise ValueError("Unexpected audio response")
+        except ERRORS:
+            xml = None
+        if self not in watchers or self.hass is None:
+            return
+        current, target = self.binding()
+        if (
+            current is not avr
+            or target != player
+            or self.lock.locked()
+            or epoch != coord.audio_epoch
+            or not coord.last_update_success
+            or start != identity()
+        ):
+            return
+        for key in ("dynamic_eq", "mult_eq", "dynamic_volume"):
+            nodes = xml.findall(FIELDS["Audyssey"][key]) if xml is not None else []
+            raw = None
+            if len(nodes) == 1 and nodes[0].get("display") != "1":
+                value = (nodes[0].text or "").strip()
+                if value in LABELS[key]:
+                    raw = value
+            publish(coord, key, raw)
+
     async def async_select_option(self, option):
         require(not self.lock.locked() and self.available)
         async with self.lock:
@@ -278,23 +369,17 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
                 current, target = self.binding(pending_only=True)
                 return current is avr and target == player
 
-            async def read():
-                data = self.entry.data
-                client = Receiver(
-                    async_get_clientsession(self.hass),
-                    data["host"],
-                    data.get("pin", ""),
-                )
-                scheme, port, _ = PROFILES[data["model"]]
-                body = await client._read(
-                    f"{scheme}://{client.host}:{port}/ajax/audio/get_config?type=9"
-                )
-                return body.decode("utf8")
-
+            self.coordinator.audio_epoch = (
+                getattr(self.coordinator, "audio_epoch", 0) + 1
+            )
             try:
                 async with asyncio.timeout(20):
                     await change(
-                        resolve, self.key, option, read, decoder_pending=decoder_pending
+                        resolve,
+                        self.key,
+                        option,
+                        self.read_audio,
+                        decoder_pending=decoder_pending,
                     )
             except HomeAssistantError:
                 raise
@@ -302,5 +387,12 @@ class AudioSelect(CoordinatorEntity, SelectEntity):
                 raise HomeAssistantError(
                     "Audio change unconfirmed. Check the AVR before retrying."
                 ) from err
-            await self.coordinator.async_request_refresh()
+            if self.key in FIELDS["Audyssey"]:
+                # change only returns after a matching live read, including no-ops.
+                raw = next(k for k, v in LABELS[self.key].items() if v == option)
+                publish(self.coordinator, self.key, raw)
+            else:
+                if self.key == "mode":
+                    self.coordinator.async_update_listeners()
+                await self.coordinator.async_request_refresh()
             self.async_write_ha_state()

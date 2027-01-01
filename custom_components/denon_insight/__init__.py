@@ -21,7 +21,12 @@ async def async_setup_entry(hass, entry):
 
     async def refresh():
         try:
-            return await receiver.snapshot(entry.data["model"])
+            start = coordinator.audio_versions.copy()
+            data = await receiver.snapshot(entry.data["model"])
+            for key, version in coordinator.audio_versions.items():
+                if start.get(key) != version:
+                    data[key] = coordinator.data.get(key)
+            return data
         except ERRORS as err:
             raise UpdateFailed("Cannot read receiver") from err
 
@@ -34,6 +39,9 @@ async def async_setup_entry(hass, entry):
         update_interval=timedelta(seconds=90),
         always_update=False,
     )
+    coordinator.audio_versions = {}
+    coordinator.audio_watchers = {}
+    coordinator.audio_epoch = 0
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "select"])

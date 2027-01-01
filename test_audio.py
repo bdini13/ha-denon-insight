@@ -192,6 +192,44 @@ class Audio(unittest.IsolatedAsyncioTestCase):
                         )
                         self.assertEqual(entity.binding(), expected)
 
+    async def test_direct_notifies_dependent_selector_before_refresh(self):
+        import asyncio
+        from unittest.mock import Mock, patch
+
+        from homeassistant.core import Context
+
+        from custom_components.denon_insight.select import AudioSelect
+
+        availability = []
+        coord = NS(
+            last_update_success=True,
+            data={"dynamic_eq": "1"},
+            async_request_refresh=AsyncMock(),
+        )
+        entry = NS(entry_id="test", runtime_data=coord)
+        lock = asyncio.Lock()
+        mode = AudioSelect(entry, "mode", lock)
+        eq = AudioSelect(entry, "dynamic_eq", lock)
+        mode._context = Context()
+        coord.async_update_listeners = Mock(
+            side_effect=lambda: availability.append(
+                (eq.available, coord.async_request_refresh.await_count)
+            )
+        )
+        self.service.side_effect = lambda option: setattr(
+            self.avr, "sound_mode", option
+        )
+        with (
+            patch.object(
+                AudioSelect, "binding", return_value=(self.avr, "media_player.main")
+            ),
+            patch.object(mode, "async_write_ha_state"),
+        ):
+            self.assertTrue(eq.available)
+            await mode.async_select_option("DIRECT")
+            self.assertEqual(availability, [(False, 0)])
+            coord.async_request_refresh.assert_awaited_once()
+
     async def test_main_zone_binding_and_dispatch(self):
         from unittest.mock import Mock, patch
 
@@ -209,7 +247,9 @@ class Audio(unittest.IsolatedAsyncioTestCase):
             entry_id="test",
             data=data,
             runtime_data=NS(
-                last_update_success=True, async_request_refresh=AsyncMock()
+                last_update_success=True,
+                async_request_refresh=AsyncMock(),
+                async_update_listeners=Mock(),
             ),
         )
         hass = Mock()

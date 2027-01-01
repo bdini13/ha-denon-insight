@@ -14,7 +14,7 @@ This is a functional comparison, not a promise of command parity. A read does no
 | Main and secondary power, volume, mute, input, sleep, Quick Select | Core, CLI; Advanced zone power and names | Power readback only; delegate actions |
 | Listening modes including Direct, Pure Direct and surround categories | Core, Advanced, CLI | Actual reported mode; selection via Core |
 | Speaker presets, subwoofer trims, Restorer | Advanced | Preset, raw trims and Restorer readback |
-| MultEQ, L/R bypass, Dynamic EQ, reference offset, Dynamic Volume, LFC, containment | Advanced | Beta 6 opt-in MultEQ, Dynamic EQ and Dynamic Volume selectors; raw settings with labels where known; optional [Dynamic EQ script](../blueprints/dynamic_eq.yaml) via Core; no separate bypass entity |
+| MultEQ, L/R bypass, Dynamic EQ, reference offset, Dynamic Volume, LFC, containment | Advanced | Beta 9 shared 5-second readback for active receivers with enabled Audyssey controls; opt-in MultEQ, Dynamic EQ and Dynamic Volume selectors; raw settings with labels where known; optional [Dynamic EQ script](../blueprints/dynamic_eq.yaml) via Core; no separate bypass entity |
 | Dialogue enhancer | Core library | Opt-in only with a reported level and healthy Telnet; hardware unverified |
 | Lip sync, manual delay | Advanced | Different per-model reads plus TV delay when present |
 | Volume scale, limit, startup and mute behavior | Advanced | All except scale; raw values |
