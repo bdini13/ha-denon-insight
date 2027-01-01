@@ -207,9 +207,15 @@ class Receiver:
         data = {}
         for root, (area, num) in routes(model).items():
             try:
-                body = await self._read(
-                    f"{scheme}://{self.host}:{port}/ajax/{area}/get_config?type={num}"
-                )
+                url = f"{scheme}://{self.host}:{port}/ajax/{area}/get_config?type={num}"
+                try:
+                    body = await self._read(url)
+                except TimeoutError:
+                    # Only passive reads whose failure would drop the entire snapshot.
+                    if root not in ("Information", "listGlobals"):
+                        raise
+                    await asyncio.sleep(0.5)
+                    body = await self._read(url)
                 data.update(decode(root, body))
             except (aiohttp.ClientError, TimeoutError, ValueError, ET.ParseError):
                 if root in ("Information", "listGlobals"):
